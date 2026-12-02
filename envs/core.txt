@@ -1,0 +1,121 @@
+annotated-types==0.7.0
+anyio==4.13.0
+asttokens==3.0.1
+certifi==2026.4.22
+charset-normalizer==3.4.7
+comm==0.2.3
+debugpy==1.8.20
+decorator==5.3.1
+executing==2.2.1
+h11==0.16.0
+httpcore==1.0.9
+httpx==0.28.1
+idna==3.20
+ipykernel==7.2.0
+ipython==9.13.0
+ipython_pygments_lexers==1.1.1
+jedi==0.20.0
+jsonpatch==1.33
+jsonpointer==3.1.1
+jupyter_client==8.8.0
+jupyter_core==5.9.1
+langchain-core==1.4.0
+langchain-protocol==0.0.15
+langgraph==1.2.0
+langgraph-checkpoint==4.1.0
+langgraph-prebuilt==1.1.0
+langgraph-sdk==0.3.14
+langsmith==0.8.5
+matplotlib-inline==0.2.2
+nest-asyncio==1.6.0
+orjson==3.11.9
+ormsgpack==1.12.2
+packaging==26.2
+parso==0.8.7
+pexpect==4.9.0
+platformdirs==4.9.6
+prompt_toolkit==3.0.52
+psutil==7.2.2
+ptyprocess==0.7.0
+pure_eval==0.2.3
+pydantic==2.13.4
+pydantic_core==2.46.4
+Pygments==2.20.0
+python-dateutil==2.9.0.post0
+PyYAML==6.0.3
+pyzmq==27.1.0
+requests==2.34.2
+requests-toolbelt==1.0.0
+SCons==4.10.1
+six==1.17.0
+stack-data==0.6.3
+tenacity==9.1.4
+tornado==6.5.6
+traitlets==5.15.0
+typing-inspection==0.4.2
+typing_extensions==4.15.0
+urllib3==2.7.0
+uuid_utils==0.15.0
+wcwidth==0.7.0
+xxhash==3.7.0
+ziglang==0.16.0
+zstandard==0.25.0
+# Added beyond root_venv.txt -- needed by the OIT tests (src/oit/tests/) and
+# offline figure/analysis work, confirmed by actually running the tests
+# against a fresh venv built from this file (see the port report).
+numpy==2.2.6
+pandas==3.0.3
+matplotlib==3.10.8
+pytest==9.1.1
+torch==2.11.0
+# math_tools.py (third_party/AgentBench, pulled in by src/oit/tests/test_runtime.py)
+numexpr==2.14.1
+langchain-community==0.4.1
+wolframalpha==5.1.3
+# tree-sitter: transitively required to import third_party/AFlow's
+# scripts.operators/benchmarks.* (via scripts/utils/sanitize.py), needed by
+# src/integration/tests/test_aflow_patches.py's end-to-end hook tests.
+tree-sitter==0.23.2
+# litellm: src/integration/tau_probe.py imports it at module level, purely to reach
+# TAU_WRITE_TOOLS -- the single source of truth experiments/common/tool_reuse_replay.py
+# imports from instead of redefining the tau-bench write-tool set. Version matches
+# envs/serving.txt's own litellm pin. The rest of this block is litellm's own import-time
+# closure through tau_bench's chat_react_agent/envs.user/run modules (openai, tiktoken,
+# tokenizers, huggingface-hub, jsonschema, ...), confirmed sufficient by installing into
+# venv_core and re-running the full test suite (pytest -q from repo root).
+litellm==1.87.0
+click==8.5.0
+distro==1.9.0
+fastuuid==0.14.0
+hf-xet==1.8.0
+httpcore2==2.16.0
+httpx2==2.16.0
+huggingface-hub==1.33.0
+importlib-metadata==8.9.0
+jiter==0.18.0
+jsonschema==4.26.0
+jsonschema-specifications==2025.9.1
+openai==2.54.0
+referencing==0.37.0
+regex==2026.9.29
+rpds-py==2026.9.1
+sniffio==1.3.1
+tiktoken==0.14.0
+tokenizers==0.22.2
+tqdm==4.70.1
+truststore==0.10.5
+zipp==4.1.2
+# Imported at module load by AgentBench tools and the AFlow scorers the integration tests exercise.
+beautifulsoup4==4.14.3
+soupsieve==2.8.4
+wikipedia==1.4.0
+aiofiles==24.1.0
+# Tokenizer for the Table I token counts.
+transformers==5.8.1
+annotated-doc==0.0.5
+markdown-it-py==4.2.0
+mdurl==0.1.2
+rich==15.0.0
+safetensors==0.8.0
+shellingham==1.5.4
+typer==0.27.3

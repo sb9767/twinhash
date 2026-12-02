@@ -1,0 +1,17 @@
+instance,ro_calls,nondet_ro_calls,nondet_pct_of_ro,distinct_ro_cmds,distinct_nondet_cmds
+astropy__astropy-12907,14,0,0.0,12,0
+django__django-10914,250,0,0.0,7,0
+django__django-10924,4,0,0.0,4,0
+matplotlib__matplotlib-18869,2,0,0.0,2,0
+mwaskom__seaborn-2848,158,0,0.0,7,0
+pallets__flask-4045,16,0,0.0,14,0
+psf__requests-1963,249,0,0.0,5,0
+pydata__xarray-3364,246,0,0.0,10,0
+pylint-dev__pylint-5859,261,0,0.0,3,0
+pytest-dev__pytest-11143,8,0,0.0,8,0
+scikit-learn__scikit-learn-10297,6,0,0.0,5,0
+scikit-learn__scikit-learn-10508,3,0,0.0,3,0
+sphinx-doc__sphinx-10325,131,0,0.0,10,0
+sympy__sympy-11400,5,0,0.0,5,0
+sympy__sympy-11870,3,0,0.0,3,0
+ALL,1356,0,0.0,98,0

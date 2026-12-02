@@ -1,0 +1,15 @@
+﻿workload,dram_capacity_pct,identity_only_hit_pct,identity_plus_placement_hit_pct
+τ-bench,0.5,11.39,79.4
+τ-bench,1.0,19.53,79.4
+τ-bench,5.0,33.34,79.4
+τ-bench,10.0,35.01,79.4
+τ-bench,25.0,43.86,79.4
+τ-bench,50.0,75.46,79.4
+τ-bench,100.0,79.4,79.4
+HotpotQA (LATS),0.5,67.65,70.0
+HotpotQA (LATS),1.0,67.65,70.0
+HotpotQA (LATS),5.0,67.65,70.0
+HotpotQA (LATS),10.0,67.65,70.0
+HotpotQA (LATS),25.0,70.0,70.0
+HotpotQA (LATS),50.0,70.0,70.0
+HotpotQA (LATS),100.0,70.0,70.0

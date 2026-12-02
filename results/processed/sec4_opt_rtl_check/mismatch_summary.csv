@@ -1,0 +1,8 @@
+tag,sim,ops,rtl_responses,mismatches,set_conflict_victims,alloc_fail,pass
+stress,verilator_fallback,231366,231366,0,6486,3089,PASS
+trace_tau_frac001,verilator_fallback,44919,44919,0,0,0,PASS
+trace_tau_frac005,verilator_fallback,50074,50074,0,0,0,PASS
+trace_tau_frac025,verilator_fallback,45946,45946,0,0,0,PASS
+trace_agentbench_lats_14b_frac001,verilator_fallback,389,389,0,0,0,PASS
+trace_agentbench_lats_14b_frac005,verilator_fallback,433,433,0,0,0,PASS
+trace_agentbench_lats_14b_frac025,verilator_fallback,383,383,0,0,0,PASS

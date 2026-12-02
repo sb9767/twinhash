@@ -1,0 +1,33 @@
+{
+ "repo": "https://github.com/THUDM/AgentBench",
+ "commit": "d1e4a10db08c87075c78972e48ecc182be03e2d5",
+ "path": "data/dbbench",
+ "downloaded": "2026-09-30",
+ "files": {
+  "standard.jsonl": {
+   "url": "https://raw.githubusercontent.com/THUDM/AgentBench/d1e4a10db08c87075c78972e48ecc182be03e2d5/data/dbbench/standard.jsonl",
+   "bytes": 910356,
+   "sha256": "cf8dec6fb8051f46e6171136824aaa8b8707c3affbb3185c0bad2b39bc6b71e2",
+   "git_blob_sha1": "cb0b7fbc1c316a340ae77251d7de0588aec69951"
+  },
+  "dev.jsonl": {
+   "url": "https://raw.githubusercontent.com/THUDM/AgentBench/d1e4a10db08c87075c78972e48ecc182be03e2d5/data/dbbench/dev.jsonl",
+   "bytes": 188018,
+   "sha256": "eb941c58a7a5651357b19e46aa05070f6cd5a7d83ce70cefd24aa3581e1e1130",
+   "git_blob_sha1": "ef5e2c4091cfbda4a86f9ae16bbea8f076a3afb3"
+  },
+  "extend_std.json": {
+   "url": "https://raw.githubusercontent.com/THUDM/AgentBench/d1e4a10db08c87075c78972e48ecc182be03e2d5/data/dbbench/extend_std.json",
+   "bytes": 8408724,
+   "sha256": "94950355017bc26a831c68a9a9ac99a657be7951487acf329ee3826d043eaa84",
+   "git_blob_sha1": "8daa69d26a04ac769fc748b24da1fb187bf429f1"
+  },
+  "db_out_new.jsonl": {
+   "url": "https://raw.githubusercontent.com/THUDM/AgentBench/d1e4a10db08c87075c78972e48ecc182be03e2d5/data/dbbench/db_out_new.jsonl",
+   "bytes": 16108186,
+   "sha256": "960e1208628302b123fb2709556cab9325bde1808e5e3e529749ac253331f6a0",
+   "git_blob_sha1": "288c59103a9c05e01f33b67f3007a69cebc75955"
+  }
+ },
+ "note": "git_blob_sha1 equals the blob sha the GitHub contents API lists for the file at this commit"
+}

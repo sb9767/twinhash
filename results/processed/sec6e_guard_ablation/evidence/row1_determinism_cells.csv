@@ -1,0 +1,33 @@
+class_rank,determinism_class,tool,agent_framework,benchmark,read_calls,argkey_hits_global,mismatch_hits_global,verified_hits_global,poisoned_pct_global,first_mismatch_hit_index_global,argkey_hits_same_task,mismatch_hits_same_task,poisoned_pct_same_task
+1,Pure lookup,get_order_details,τ-bench (ReAct tool agent),τ-retail,3455,2987,0,2987,0.0,,30,0,0.0
+1,Pure lookup,get_reservation_details,τ-bench (ReAct tool agent),τ-airline,1419,1224,0,1224,0.0,,19,0,0.0
+1,Pure lookup,get_user_details,τ-bench (ReAct tool agent),τ-retail,1233,1168,0,1168,0.0,,9,0,0.0
+1,Pure lookup,get_product_details,τ-bench (ReAct tool agent),τ-retail,1207,902,0,902,0.0,,11,0,0.0
+1,Pure lookup,find_user_id_by_name_zip,τ-bench (ReAct tool agent),τ-retail,1159,1007,0,1007,0.0,,4,0,0.0
+1,Pure lookup,find_user_id_by_email,τ-bench (ReAct tool agent),τ-retail,695,272,0,272,0.0,,0,0,n/a
+1,Pure lookup,search_direct_flight,τ-bench (ReAct tool agent),τ-airline,538,314,0,314,0.0,,16,0,0.0
+1,Pure lookup,get_user_details,τ-bench (ReAct tool agent),τ-airline,486,422,0,422,0.0,,12,0,0.0
+1,Pure lookup,search_onestop_flight,τ-bench (ReAct tool agent),τ-airline,208,105,0,105,0.0,,4,0,0.0
+1,Pure lookup,list_all_product_types,τ-bench (ReAct tool agent),τ-retail,190,147,0,147,0.0,,0,0,n/a
+1,Pure lookup,list_all_airports,τ-bench (ReAct tool agent),τ-airline,18,15,0,15,0.0,,0,0,n/a
+2,Pure compute,execute_internal_tests,AB-MCTS (adaptive branching),humaneval,178,156,0,156,0.0,,156,0,0.0
+2,Pure compute,simplecalc,AB-MCTS (adaptive branching),math,159,131,0,131,0.0,,131,0,0.0
+2,Pure compute,calculate,τ-bench (ReAct tool agent),τ-airline,140,25,0,25,0.0,,8,0,0.0
+2,Pure compute,check_solution,AFlow (workflow optimizer),HumanEval,135,83,0,83,0.0,,83,0,0.0
+2,Pure compute,calculate_score,AFlow (workflow optimizer),HotpotQA,117,36,0,36,0.0,,36,0,0.0
+2,Pure compute,calculate,τ-bench (ReAct tool agent),τ-retail,103,28,0,28,0.0,,0,0,n/a
+2,Pure compute,calculate_score,AFlow (workflow optimizer),MATH,100,16,0,16,0.0,,16,0,0.0
+2,Pure compute,evaluate_final_solution,AB-MCTS (adaptive branching),humaneval,22,1,0,1,0.0,,1,0,0.0
+3,External service,docstore_search,AB-MCTS (adaptive branching),hotpotqa,265,209,0,209,0.0,,209,0,0.0
+3,External service,search,LATS (tree search),HotpotQA,169,125,22,103,17.6,37,119,17,14.3
+3,External service,WolframAlpha,AB-MCTS (adaptive branching),math,49,21,0,21,0.0,,21,0,0.0
+4,Corpus retrieval,Wikipedia_RAG_Search_Tool,AgentFlow (linear planner),bamboogle,50,9,8,1,88.9,1,9,8,88.9
+4,Corpus retrieval,Wikipedia_RAG_Search_Tool,AgentFlow (linear planner),musique,49,6,6,0,100.0,1,6,6,100.0
+4,Corpus retrieval,Wikipedia_RAG_Search_Tool,AgentFlow (linear planner),2wiki,44,16,5,11,31.2,3,16,5,31.2
+4,Corpus retrieval,Wikipedia_RAG_Search_Tool,AgentFlow (linear planner),hotpotqa,39,0,0,0,n/a,,0,0,n/a
+5,Stateful / mutating,bash,mini-SWE (bash-only),SWE-bench Lite,2285,900,205,695,22.8,8,774,79,10.2
+5,Stateful / mutating,lookup,LATS (tree search),HotpotQA,1,0,0,0,n/a,,0,0,n/a
+6,LLM-authored code,Python_Code_Generator_Tool,AgentFlow (linear planner),gameof24,34,4,4,0,100.0,1,4,4,100.0
+6,LLM-authored code,Python_Code_Generator_Tool,AgentFlow (linear planner),aime24,21,0,0,0,n/a,,0,0,n/a
+7,LLM generate,Generalist_Solution_Generator_Tool,AgentFlow (linear planner),gameof24,19,1,1,0,100.0,1,1,1,100.0
+7,LLM generate,Generalist_Solution_Generator_Tool,AgentFlow (linear planner),aime24,8,0,0,0,n/a,,0,0,n/a

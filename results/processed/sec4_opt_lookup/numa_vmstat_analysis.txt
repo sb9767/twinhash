@@ -1,0 +1,20 @@
+file: results/raw/rev1/g4_hw_opt/raw/numa_vmstat_sample.tsv
+samples: 60  span: 594.8s (2026-09-29T19:52:44+09:00 -> 2026-09-29T20:02:39+09:00)
+numa_balancing: 1 (constant: True)
+
+counter                               first           last        delta        per_s
+pgmigrate_success                 770397187      770534612       137425      231.031
+pgmigrate_fail                    250292354      250292354            0        0.000
+numa_pages_migrated               331362270      331499695       137425      231.031
+numa_hint_faults                 4283308081     4284266789       958708     1611.725
+numa_hint_faults_local           3729585782     3730358649       772867     1299.300
+numa_pte_updates                10627199616    10628427567      1227951     2064.361
+thp_migration_success                 48233          48233            0        0.000
+pgdemote_kswapd                           0              0            0        0.000
+pgdemote_direct                           0              0            0        0.000
+pgdemote_khugepaged                       0              0            0        0.000
+pgpromote_success                         0              0            0        0.000
+pgpromote_candidate                       0              0            0        0.000
+
+pgmigrate_success rate: 231.031 pages/s (assuming 4KiB pages) = 946,303 B/s = 0.946 MB/s
+NOTE: host is shared/multi-tenant (15-16 concurrent users during this sample; see raw/numa_vmstat_sample.log and uptime in summary.md) -- this rate is background system activity, not an isolated/controlled experiment, and not attributable to this task's own processes alone.

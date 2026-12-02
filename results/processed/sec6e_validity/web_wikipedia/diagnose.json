@@ -1,0 +1,431 @@
+{
+ "Scott Derrickson": {
+  "july_title": "Scott Derrickson",
+  "match": "similar0.99",
+  "now_title": "Scott Derrickson",
+  "candidates": [
+   "Scott Derrickson",
+   "Mason Thames",
+   "Scott Derrickson's unrealized projects",
+   "The Black Phone",
+   "Sinister 2"
+  ],
+  "july_text_known": true,
+  "resolution_changed": false
+ },
+ "Ed Wood": {
+  "july_title": "Ed Wood",
+  "match": "prefix100",
+  "now_title": "Ed Wood",
+  "candidates": [
+   "Ed Wood",
+   "Ed Wood (film)",
+   "Ed Wood filmography",
+   "Tom Mason (actor, born 1920)",
+   "Bela Lugosi"
+  ],
+  "july_text_known": true,
+  "resolution_changed": false
+ },
+ "Jennifer Jason Leigh government position": {
+  "july_title": "LBJ (2016 film)",
+  "match": "exact",
+  "now_title": "Jennifer (given name)",
+  "candidates": [
+   "Laura Roslin",
+   "Jennifer (given name)",
+   "LBJ (2016 film)",
+   "List of Kamala Harris 2024 presidential campaign non-political endorsements",
+   "Film Workers for Palestine"
+  ],
+  "july_text_known": true,
+  "resolution_changed": true
+ },
+ "Janet Waldo government position": {
+  "july_title": "2026 United States Senate election in Maine",
+  "match": "prefix100",
+  "now_title": "2026 United States Senate election in Maine",
+  "candidates": [
+   "2026 United States Senate election in Maine",
+   "Emerson's letter to Martin Van Buren",
+   "List of Encyclopædia Britannica Films titles",
+   "Joe Biden",
+   "Maine Republican Party"
+  ],
+  "july_text_known": true,
+  "resolution_changed": false
+ },
+ "Kiss and Tell movie": {
+  "july_title": "Kiss and Tell (1945 film)",
+  "match": "exact",
+  "now_title": "Kiss & Tell (1997 film)",
+  "candidates": [
+   "Kiss & Tell (1997 film)",
+   "Kiss and Tell (1945 film)",
+   "Kiss and Tell (2011 film)",
+   "Kiss & Tell (Selena Gomez & the Scene album)",
+   "Kiss and Tell (play)"
+  ],
+  "july_text_known": true,
+  "resolution_changed": true
+ },
+ "Evan Rachel Wood Corliss Archer": {
+  "july_title": "List of Jewish actors",
+  "match": "digest",
+  "now_title": "List of United Artists films",
+  "candidates": [
+   "List of United Artists films",
+   "List of Jewish actors",
+   "Timeline of African-American firsts",
+   "List of fellows of the American Statistical Association"
+  ],
+  "july_text_known": false,
+  "resolution_changed": true
+ },
+ "Corliss Archer actress Kiss and Tell 1997": {
+  "july_title": null,
+  "match": "",
+  "now_title": "Meryl Streep on screen and stage",
+  "candidates": [
+   "Meryl Streep on screen and stage",
+   "Cate Blanchett",
+   "Clint Eastwood",
+   "List of Jewish actors",
+   "Sunset Boulevard (film)"
+  ],
+  "july_text_known": false,
+  "resolution_changed": null
+ },
+ "Corliss Archer Kiss and Tell 1997 actress": {
+  "july_title": "Cate Blanchett",
+  "match": "prefix100",
+  "now_title": "Meryl Streep on screen and stage",
+  "candidates": [
+   "Meryl Streep on screen and stage",
+   "Cate Blanchett",
+   "Clint Eastwood",
+   "List of Jewish actors",
+   "Sunset Boulevard (film)"
+  ],
+  "july_text_known": true,
+  "resolution_changed": true
+ },
+ "Kiss and Tell 1997 cast members": {
+  "july_title": "List of The Simpsons cast members",
+  "match": "exact",
+  "now_title": "Teresa Hill",
+  "candidates": [
+   "Teresa Hill",
+   "List of The Simpsons cast members",
+   "Kiss",
+   "Akin Omotoso",
+   "Practical Magic 2"
+  ],
+  "july_text_known": true,
+  "resolution_changed": true
+ },
+ "Kiss and Tell 1997 main cast": {
+  "july_title": "Lee Jun-young",
+  "match": "prefix100",
+  "now_title": "Peter Greene",
+  "candidates": [
+   "Lee Jun-young",
+   "Peter Greene",
+   "Kiss",
+   "Dania Ramirez",
+   "Glynis Barber"
+  ],
+  "july_text_known": true,
+  "resolution_changed": true
+ },
+ "Jamie Lee Curtis Kiss and Tell role": {
+  "july_title": "Jamie Lloyd (Halloween)",
+  "match": "prefix100",
+  "now_title": "Jamie Lloyd (Halloween)",
+  "candidates": [
+   "Jamie Lloyd (Halloween)",
+   "True Lies",
+   "Fierce Creatures",
+   "Maitreyi Ramakrishnan",
+   "House Arrest (1996 film)"
+  ],
+  "july_text_known": true,
+  "resolution_changed": false
+ },
+ "Shirley Temple government position": {
+  "july_title": "Shirley Temple",
+  "match": "similar0.99",
+  "now_title": "Shirley Temple",
+  "candidates": [
+   "Shirley Temple",
+   "Shirley Gbujama",
+   "Shirley Chisholm",
+   "Martin Dies Jr.",
+   "Shirley M. Tilghman"
+  ],
+  "july_text_known": true,
+  "resolution_changed": false
+ },
+ "Kiss & Tell (1997) full cast": {
+  "july_title": "Kiss",
+  "match": "digest",
+  "now_title": "Peter Greene",
+  "candidates": [
+   "Peter Greene",
+   "Kiss",
+   "Krista Allen",
+   "The Full Monty",
+   "Lee Jun-young"
+  ],
+  "july_text_known": false,
+  "resolution_changed": true
+ },
+ "Jordan Alan cast Kiss & Tell": {
+  "july_title": "Kiss & Tell (1997 film)",
+  "match": "digest",
+  "now_title": "Jordan Alan",
+  "candidates": [
+   "Jordan Alan",
+   "Kiss & Tell (1997 film)",
+   "Alan Alda",
+   "Kiss Kiss Bang Bang",
+   "Peter Greene"
+  ],
+  "july_text_known": false,
+  "resolution_changed": true
+ },
+ "science fantasy young adult series first person enslaved worlds": {
+  "july_title": "An Ember in the Ashes",
+  "match": "exact",
+  "now_title": "Orson Scott Card",
+  "candidates": [
+   "Orson Scott Card",
+   "An Ember in the Ashes",
+   "The Old Kingdom",
+   "Primal (TV series)",
+   "Animorphs"
+  ],
+  "july_text_known": true,
+  "resolution_changed": true
+ },
+ "science fantasy young adult series companion books enslaved worlds alien species": {
+  "july_title": "Animorphs",
+  "match": "prefix40",
+  "now_title": "Animorphs",
+  "candidates": [
+   "Animorphs",
+   "Apocalyptic and post-apocalyptic fiction",
+   "LGBTQ themes in speculative fiction",
+   "Last Legionary",
+   "Barsoom"
+  ],
+  "july_text_known": true,
+  "resolution_changed": false
+ },
+ "young adult science fantasy series first person companion books alien species": {
+  "july_title": null,
+  "match": "",
+  "now_title": "Alien (franchise)",
+  "candidates": [
+   "Alien (franchise)",
+   "Anne McCaffrey",
+   "Animorphs",
+   "Starship Troopers",
+   "Isaac Asimov"
+  ],
+  "july_text_known": false,
+  "resolution_changed": null
+ },
+ "Gemina (book)": {
+  "july_title": "Lystra",
+  "match": "digest",
+  "now_title": "Illuminae",
+  "candidates": [
+   "Illuminae",
+   "Carnuntum",
+   "The Roman Mysteries",
+   "Lystra",
+   "Indie Book Awards Book of the Year – Young Adult"
+  ],
+  "july_text_known": false,
+  "resolution_changed": true
+ },
+ "Adriana Trigiani": {
+  "july_title": "Adriana Trigiani",
+  "match": "similar0.97",
+  "now_title": "Adriana Trigiani",
+  "candidates": [
+   "Adriana Trigiani",
+   "Big Stone Gap (film)",
+   "Then Came You (2020 film)",
+   "Adriana",
+   "Linc's"
+  ],
+  "july_text_known": true,
+  "resolution_changed": false
+ },
+ "\"2014 S/S\"": {
+  "july_title": "Winner (band)",
+  "match": "exact",
+  "now_title": "2014 S/S",
+  "candidates": [
+   "2014 S/S",
+   "Winner (band)",
+   "Nam Tae-hyun",
+   "Kaoru Mitsumune",
+   "Kim Jin-woo (musician)"
+  ],
+  "july_text_known": true,
+  "resolution_changed": true
+ },
+ "Winner (group)": {
+  "july_title": null,
+  "match": "",
+  "now_title": "2027 AFC Asian Cup",
+  "candidates": [
+   "2027 AFC Asian Cup",
+   "Championnat National 1",
+   "Reality Winner",
+   "2026–27 CONCACAF Nations League",
+   "TFF 2. Lig"
+  ],
+  "july_text_known": false,
+  "resolution_changed": null
+ },
+ "Aladin consultant": {
+  "july_title": "Kat Abughazaleh",
+  "match": "exact",
+  "now_title": "Peter Marvey",
+  "candidates": [
+   "Peter Marvey",
+   "Kat Abughazaleh",
+   "Ashchorjyo Prodeep",
+   "Magicians (2007 film)",
+   "Abul Fateh"
+  ],
+  "july_text_known": true,
+  "resolution_changed": true
+ },
+ "Aladdin": {
+  "july_title": "Aladdin",
+  "match": "prefix40",
+  "now_title": "Aladdin",
+  "candidates": [
+   "Aladdin",
+   "Aladdin (2019 film)",
+   "Aladdin (1992 Disney film)",
+   "Jasmine (Aladdin)",
+   "Aladdin (disambiguation)"
+  ],
+  "july_text_known": true,
+  "resolution_changed": false
+ },
+ "consultant Aladin": {
+  "july_title": "Kat Abughazaleh",
+  "match": "exact",
+  "now_title": "Peter Marvey",
+  "candidates": [
+   "Peter Marvey",
+   "Kat Abughazaleh",
+   "Ashchorjyo Prodeep",
+   "Magicians (2007 film)",
+   "Abul Fateh"
+  ],
+  "july_text_known": true,
+  "resolution_changed": true
+ },
+ "consultant stage name Aladin": {
+  "july_title": "Kat Abughazaleh",
+  "match": "digest",
+  "now_title": "Peter Marvey",
+  "candidates": [
+   "Peter Marvey",
+   "Kat Abughazaleh",
+   "Bret Gilliam"
+  ],
+  "july_text_known": false,
+  "resolution_changed": true
+ },
+ "Aladin consulting": {
+  "july_title": "Dylan Son",
+  "match": "exact",
+  "now_title": "Aral Sea",
+  "candidates": [
+   "Aral Sea",
+   "Emman Atienza",
+   "Dylan Son",
+   "Can You Hear Me? (2018 TV series)",
+   "Patrick Real"
+  ],
+  "july_text_known": true,
+  "resolution_changed": true
+ },
+ "Androscoggin Bank Colisée": {
+  "july_title": "The Colisée",
+  "match": "prefix100",
+  "now_title": "The Colisée",
+  "candidates": [
+   "The Colisée",
+   "Androscoggin Bank",
+   "Lewiston, Maine",
+   "Colisée",
+   "Cross Insurance Arena"
+  ],
+  "july_text_known": true,
+  "resolution_changed": false
+ },
+ "Androscoggin Bank Colisée capacity": {
+  "july_title": "The Colisée",
+  "match": "prefix100",
+  "now_title": "The Colisée",
+  "candidates": [
+   "The Colisée",
+   "Cross Insurance Arena",
+   "Maine State Pier",
+   "Maine Savings Amphitheater",
+   "State Theatre (Portland, Maine)"
+  ],
+  "july_text_known": true,
+  "resolution_changed": false
+ },
+ "Androscoggin Bank Colisée history": {
+  "july_title": null,
+  "match": "",
+  "now_title": "The Colisée",
+  "candidates": [
+   "The Colisée",
+   "Lewiston, Maine",
+   "Cross Insurance Arena",
+   "Lewiston Maineiacs",
+   "Maine Nordiques (NAHL)"
+  ],
+  "july_text_known": false,
+  "resolution_changed": null
+ },
+ "Androscoggin Bank Colisée current name": {
+  "july_title": null,
+  "match": "",
+  "now_title": "Lewiston, Maine",
+  "candidates": [
+   "Lewiston, Maine",
+   "Maine Mariners (AHL)",
+   "Herb Brooks Arena",
+   "Never Ending Tour 2013",
+   "2008–09 QMJHL season"
+  ],
+  "july_text_known": true,
+  "resolution_changed": null
+ },
+ "_audit_pages": {
+  "Kiss and Tell (film)": [
+   "Kiss & Tell (1997 film)",
+   "Kiss and Tell (1945 film)",
+   "Kiss and Tell"
+  ],
+  "Annie Morton": [
+   "Annie Morton",
+   "Alicia Morton",
+   "Samantha Morton"
+  ]
+ }
+}

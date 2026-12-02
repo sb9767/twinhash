@@ -1,0 +1,4 @@
+﻿model,type,params_b,ttft_speedup,energy_cold_j,energy_hit_j
+Qwen2.5-0.5B-Instruct,measured-ttft,0.5,1.39,0.41,0.2
+Qwen3-14B,measured-ttft,14.8,4.7,72.45,1.04
+Qwen3-8B,measured-ttft,8.2,3.19,n/a,n/a

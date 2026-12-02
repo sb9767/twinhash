@@ -1,0 +1,9 @@
+family,policy,n_sessions,identities_per_session_mean,identities_per_session_p95,identities_per_session_max,cumulative_identities_no_retirement,cumulative_identities_with_session_retirement_peak,oit_entry_bytes_assumption,bytes_no_retirement,bytes_with_session_retirement_peak,opt_resident_fp_per_session_mean,opt_resident_fp_per_session_p95,opt_resident_fp_per_session_max,opt_entries_rtl,n_sessions_exceeding_opt_2048
+tau_historical,same_task,1960,5.19,9,23,10172,23,48,488256,1104,5.08,9,20,2048,0
+tau_historical,global,1960,1.23,6,34,2415,752,48,115920,36096,5.08,9,20,2048,0
+agentbench_lats_14b,same_task,15,3.4,8,9,51,9,48,2448,432,2.87,4,7,2048,0
+agentbench_lats_14b,global,15,6.0,16,18,90,46,48,4320,2208,2.87,4,7,2048,0
+swe_bench_lite_minisweagent,same_task,15,10.67,17,25,160,25,48,7680,1200,6.93,12,15,2048,0
+swe_bench_lite_minisweagent,global,15,20.93,34,50,314,164,48,15072,7872,6.93,12,15,2048,0
+response_cache_single_traj,same_task,12,41.17,77,78,494,78,48,23712,3744,41.17,77,78,2048,0
+response_cache_single_traj,global,12,52.83,110,156,634,371,48,30432,17808,41.17,77,78,2048,0

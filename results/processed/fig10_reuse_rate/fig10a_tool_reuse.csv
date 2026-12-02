@@ -1,0 +1,19 @@
+order,framework,workload,value,std,status,note,bytes_value,bytes_status,bytes_note
+1,τ-bench,airline,74.9,,matches_table,,63.9,matches_table,
+2,τ-bench,retail,81.0,,matches_table,,65.4,matches_table,
+3,SWE,SWE-Lite,30.4,,matches_table,,8.9,matches_table,
+4,ReAct,HotpotQA,0.0,,not_drawn,,0.0,not_drawn,bytes-saved from e1_verified_reuse.csv (reuse_rate_tool_llm.csv has n/a for this cell's byte value)
+5,ReAct,MATH,0.0,,not_drawn,,0.0,not_drawn,
+6,ReAct,HumanEval,0.0,,not_drawn,,0.0,not_drawn,bytes-saved from e1_verified_reuse.csv (reuse_rate_tool_llm.csv has n/a for this cell's byte value)
+7,LLMCompiler,HotpotQA,35.6,,matches_table,,32.0,matches_table,bytes-saved from e1_verified_reuse.csv (reuse_rate_tool_llm.csv has n/a for this cell's byte value)
+8,LLMCompiler,MATH,11.4,,matches_table,,2.6,matches_table,bytes-saved from e1_verified_reuse.csv (reuse_rate_tool_llm.csv has n/a for this cell's byte value)
+9,LLMCompiler,HumanEval,1.7,,corrected,"corrected: earlier tool reuse 5.1 -> 1.7 (hidden-input key fix, 1/59 calls)",1.6,corrected,"corrected: 416/8588 bytes came from 3 hits, only one (137 B) used the same tests -> 137/8588 = 1.6"
+10,LATS,HotpotQA,60.6,,matches_table,,55.9,matches_table,
+11,LATS,MATH,35.6,,matches_table,,41.0,no_table_source,no bytes-saved value in reuse_rate_tool_llm.csv or e1_verified_reuse.csv for this cell
+12,LATS,HumanEval,1.6,,corrected,"corrected: earlier tool reuse 20.9 -> 1.6 (hidden-input key fix; live 7/7 reps give 1.6-2.0 depending on task-boundary method -- 1.6 uses end-marker split, 2.0 restores full time-ordering)",0.0,corrected,corrected: drawn 48 = observe-run byte share of its 7 hits (48.2%); all 7 used other internal tests -> 0.0
+13,AB-MCTS,HotpotQA,78.9,,matches_table,,78.0,matches_table,
+14,AB-MCTS,MATH,73.1,,matches_table,,51.2,matches_table,
+15,AB-MCTS,HumanEval,78.5,,matches_table,,88.1,matches_table,
+16,AFlow,HotpotQA,30.8,,matches_table,,11.7,matches_table,
+17,AFlow,MATH,16.0,,matches_table,,12.1,matches_table,
+18,AFlow,HumanEval,61.5,,matches_table,,54.3,matches_table,

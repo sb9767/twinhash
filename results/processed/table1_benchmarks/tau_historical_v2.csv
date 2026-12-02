@@ -1,0 +1,5 @@
+source_file,model,domain,n_tasks,n_trials,trials_per_task,assistant_turns_per_trial_mean,mean_reward,denominator_note
+gpt-4o-airline.json,gpt-4o,airline,50,200,4.0,12.27,0.42,pass^k over n_tasks x trials_per_task (historical harness); NOT the same denominator as the local capture's 10 tasks x 1 trial each -- not a strictly apples-to-apples comparison (verdict section E)
+gpt-4o-retail.json,gpt-4o,retail,115,460,4.0,14.27,0.604,pass^k over n_tasks x trials_per_task (historical harness); NOT the same denominator as the local capture's 10 tasks x 1 trial each -- not a strictly apples-to-apples comparison (verdict section E)
+sonnet-35-new-airline.json,sonnet-35,airline,50,400,8.0,11.69,0.46,pass^k over n_tasks x trials_per_task (historical harness); NOT the same denominator as the local capture's 10 tasks x 1 trial each -- not a strictly apples-to-apples comparison (verdict section E)
+sonnet-35-new-retail.json,sonnet-35,retail,115,920,8.0,13.72,0.692,pass^k over n_tasks x trials_per_task (historical harness); NOT the same denominator as the local capture's 10 tasks x 1 trial each -- not a strictly apples-to-apples comparison (verdict section E)

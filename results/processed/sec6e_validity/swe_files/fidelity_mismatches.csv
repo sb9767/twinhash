@@ -1,0 +1,6 @@
+instance,idx,is_ro,nondet_within_run,rc_rec,rc_replay,len_rec,len_replay,first_diff_at,rec_snippet,replay_snippet,command
+pytest-dev__pytest-11143,0,True,False,0,0,1731,1731,8,"total 160
+drwxrwxrwx  1 root root  4096 Oct 24  2024 .
+drwxr-xr-x  1 root root  4096 Jul","total 164
+drwxrwxrwx  1 root root  4096 Oct 24  2024 .
+drwxr-xr-x  1 root root  4096 Sep",ls -la /testbed

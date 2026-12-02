@@ -1,0 +1,146 @@
+{
+ "trajectories": 1980,
+ "files": [
+  "gpt-4o-airline.json",
+  "gpt-4o-retail.json",
+  "sonnet-35-new-airline.json",
+  "sonnet-35-new-retail.json"
+ ],
+ "tool_calls_non_think": 13896,
+ "reads": 10851,
+ "writes": 3045,
+ "A_pairwise": {
+  "repeats": 228,
+  "repeats_nows": 125,
+  "repeats_ws": 103,
+  "diff_ws": 22,
+  "trajectories_with_write_separated_diff": 21
+ },
+ "A_write_separated_by_tool": {
+  "search_direct_flight": 18,
+  "search_onestop_flight": 5,
+  "get_order_details": 58,
+  "get_reservation_details": 5,
+  "get_user_details": 12,
+  "calculate": 1,
+  "get_product_details": 4
+ },
+ "A_write_separated_diff_by_tool": {
+  "get_order_details": 14,
+  "get_reservation_details": 4,
+  "get_user_details": 4
+ },
+ "A_examples": [
+  {
+   "traj": "gpt-4o-retail::257",
+   "tool": "get_order_details",
+   "args": "{\"order_id\":\"#W7181492\"}",
+   "writes_between": [
+    "exchange_delivered_order_items",
+    "return_delivered_order_items"
+   ],
+   "before": "{\"order_id\": \"#W7181492\", \"user_id\": \"isabella_johansson_2152\", \"address\": {\"address1\": \"313 Chestnut Street\", \"address2\": \"Suite 537\", \"city\": \"Jacksonville\", ",
+   "after": "{\"order_id\": \"#W7181492\", \"user_id\": \"isabella_johansson_2152\", \"address\": {\"address1\": \"313 Chestnut Street\", \"address2\": \"Suite 537\", \"city\": \"Jacksonville\", "
+  },
+  {
+   "traj": "gpt-4o-retail::372",
+   "tool": "get_order_details",
+   "args": "{\"order_id\":\"#W7181492\"}",
+   "writes_between": [
+    "exchange_delivered_order_items",
+    "exchange_delivered_order_items",
+    "return_delivered_order_items"
+   ],
+   "before": "{\"order_id\": \"#W7181492\", \"user_id\": \"isabella_johansson_2152\", \"address\": {\"address1\": \"313 Chestnut Street\", \"address2\": \"Suite 537\", \"city\": \"Jacksonville\", ",
+   "after": "{\"order_id\": \"#W7181492\", \"user_id\": \"isabella_johansson_2152\", \"address\": {\"address1\": \"313 Chestnut Street\", \"address2\": \"Suite 537\", \"city\": \"Jacksonville\", "
+  },
+  {
+   "traj": "sonnet-35-new-airline::8",
+   "tool": "get_reservation_details",
+   "args": "{\"reservation_id\":\"K1NW8N\"}",
+   "writes_between": [
+    "update_reservation_flights",
+    "update_reservation_flights",
+    "cancel_reservation",
+    "book_reservation"
+   ],
+   "before": "{\"reservation_id\": \"K1NW8N\", \"user_id\": \"mohamed_silva_9265\", \"origin\": \"JFK\", \"destination\": \"SFO\", \"flight_type\": \"round_trip\", \"cabin\": \"basic_economy\", \"fli",
+   "after": "{\"reservation_id\": \"K1NW8N\", \"user_id\": \"mohamed_silva_9265\", \"origin\": \"JFK\", \"destination\": \"SFO\", \"flight_type\": \"round_trip\", \"cabin\": \"basic_economy\", \"fli"
+  },
+  {
+   "traj": "sonnet-35-new-airline::108",
+   "tool": "get_reservation_details",
+   "args": "{\"reservation_id\":\"K1NW8N\"}",
+   "writes_between": [
+    "update_reservation_flights"
+   ],
+   "before": "{\"reservation_id\": \"K1NW8N\", \"user_id\": \"mohamed_silva_9265\", \"origin\": \"JFK\", \"destination\": \"SFO\", \"flight_type\": \"round_trip\", \"cabin\": \"basic_economy\", \"fli",
+   "after": "{\"reservation_id\": \"K1NW8N\", \"user_id\": \"mohamed_silva_9265\", \"origin\": \"JFK\", \"destination\": \"SFO\", \"flight_type\": \"round_trip\", \"cabin\": \"basic_economy\", \"fli"
+  },
+  {
+   "traj": "sonnet-35-new-airline::109",
+   "tool": "get_reservation_details",
+   "args": "{\"reservation_id\":\"K1NW8N\"}",
+   "writes_between": [
+    "update_reservation_flights"
+   ],
+   "before": "{\"reservation_id\": \"K1NW8N\", \"user_id\": \"mohamed_silva_9265\", \"origin\": \"JFK\", \"destination\": \"SFO\", \"flight_type\": \"round_trip\", \"cabin\": \"basic_economy\", \"fli",
+   "after": "{\"reservation_id\": \"K1NW8N\", \"user_id\": \"mohamed_silva_9265\", \"origin\": \"JFK\", \"destination\": \"SFO\", \"flight_type\": \"round_trip\", \"cabin\": \"basic_economy\", \"fli"
+  },
+  {
+   "traj": "sonnet-35-new-airline::158",
+   "tool": "get_reservation_details",
+   "args": "{\"reservation_id\":\"K1NW8N\"}",
+   "writes_between": [
+    "update_reservation_flights",
+    "update_reservation_flights",
+    "send_certificate"
+   ],
+   "before": "{\"reservation_id\": \"K1NW8N\", \"user_id\": \"mohamed_silva_9265\", \"origin\": \"JFK\", \"destination\": \"SFO\", \"flight_type\": \"round_trip\", \"cabin\": \"basic_economy\", \"fli",
+   "after": "{\"reservation_id\": \"K1NW8N\", \"user_id\": \"mohamed_silva_9265\", \"origin\": \"JFK\", \"destination\": \"SFO\", \"flight_type\": \"round_trip\", \"cabin\": \"basic_economy\", \"fli"
+  }
+ ],
+ "B_cache_view_same_trajectory": {
+  "no_epoch": {
+   "reads": 10851,
+   "hits": 216,
+   "hits_same_epoch": 113,
+   "hits_across_write": 103,
+   "stale_serves": 22,
+   "stale_across_write": 22
+  },
+  "with_epoch": {
+   "reads": 10851,
+   "hits": 113,
+   "hits_same_epoch": 113
+  }
+ },
+ "C_full_stream_replay": {
+  "same_task_epoch": {
+   "reads": 10851,
+   "writes": 3045,
+   "hits": 113,
+   "verified": 113
+  },
+  "same_task_no_epoch": {
+   "reads": 10851,
+   "writes": 3045,
+   "hits": 216,
+   "verified": 194,
+   "mismatch": 22
+  },
+  "global_epoch": {
+   "reads": 10851,
+   "writes": 3045,
+   "hits": 8616,
+   "verified": 8616
+  },
+  "global_no_epoch": {
+   "reads": 10851,
+   "writes": 3045,
+   "hits": 9458,
+   "verified": 9434,
+   "mismatch": 24
+  }
+ }
+}

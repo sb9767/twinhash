@@ -1,0 +1,13 @@
+name	url	commit	role
+AgentBench	https://github.com/VIA-Research/AgentBench	ef5b195f69048865abceed472971237805bb9bc8	harness: ReAct/Reflexion/LATS/LLMCompiler runners for hotpotqa/webshop/math/humaneval, patched with the OIT probe scripts
+AgentBench-THUDM	https://github.com/THUDM/AgentBench	d1e4a10db08c87075c78972e48ecc182be03e2d5	DBBench data only; a different repo that happens to share AgentBench's name with VIA-Research/AgentBench above
+AFlow	https://github.com/FoundationAgents/AFlow	3f457218fc716093fe53f6df8a5d5e6379d66346	harness: workflow optimization, used for the AFlow/AB-MCTS cells
+LanguageAgentTreeSearch	https://github.com/lapisrocks/LanguageAgentTreeSearch	853d81614607dd27433faf17c7b0a7d660f95d22	harness: LATS (standalone, outside AgentBench's own run_lats.py path)
+LLMCompiler	https://github.com/SqueezeAILab/LLMCompiler	a00c9d35507507da70e8c637eee64efc8c1857ae	harness: LLMCompiler (standalone, outside AgentBench's own run_llmcompiler.py path)
+ReAct	https://github.com/ysymyth/ReAct	6bdb3a1fd38b8188fc7ba4102969fe483df8fdc9	harness: ReAct (standalone, outside AgentBench's own run_react.py path)
+tau-bench	https://github.com/sierra-research/tau-bench.git	59a200c6d575d595120f1cb70fea53cef0632f6b	harness: tau-bench (airline/retail), patched for a configurable max_tokens
+sglang	https://github.com/sgl-project/sglang.git	b0d25e72c401f37b55d689ddbf05b8c583afe854	source clone that KVFlow's patch below is written against; distinct from the pip-installed serving sglang (see the sglang-pip row)
+KVFlow	https://github.com/PanZaifeng/KVFlow.git	7ef897eaedc16626a281ccfe0d453fae80251e8f	baseline: prefix-cache-aware scheduling on top of the sglang row above, patched with a None-safety fix in radix_cache.py
+vllm	https://github.com/vllm-project/vllm	0.21.0	pip serving dependency; not cloned under third_party
+lmcache	https://github.com/LMCache/LMCache	0.5.1	pip serving dependency; not cloned under third_party
+sglang-pip	https://pypi.org/project/sglang/	0.5.2	pip serving dependency; not cloned under third_party

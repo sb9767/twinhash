@@ -1,0 +1,39 @@
+diff --git a/python/sglang/srt/mem_cache/radix_cache.py b/python/sglang/srt/mem_cache/radix_cache.py
+index d288e76..abf0215 100644
+--- a/python/sglang/srt/mem_cache/radix_cache.py
++++ b/python/sglang/srt/mem_cache/radix_cache.py
+@@ -633,6 +633,8 @@ class RadixCache(BasePrefixCache):
+ 
+     def _update_agent_to_last_nodes(self, req: Req, last_node: TreeNode):
+         agent_id = req.agent_id
++        if agent_id is None or last_node is None:
++            return
+         
+         if agent_id not in self.agent_manager.agent_to_last_nodes:
+             self.agent_manager.agent_to_last_nodes[agent_id] = set()
+@@ -641,14 +643,14 @@ class RadixCache(BasePrefixCache):
+         n = last_node
+         # if(n == self.root_node):
+         #     print("damn here's the bug")
+-        while n != self.root_node:
++        while n is not None and n != self.root_node:
+             if n in current_last_nodes and n != last_node:
+                 current_last_nodes.remove(n)
+                 break
+             n = n.parent
+         should_add = True
+         for n in current_last_nodes:
+-            while n != self.root_node:
++            while n is not None and n != self.root_node:
+                 if n == last_node:
+                     should_add = False
+                     break
+@@ -660,6 +662,8 @@ class RadixCache(BasePrefixCache):
+ 
+     def _update_leaf_node_priority(self, req: Req, last_node: TreeNode):
+         agent_id = req.agent_id
++        if agent_id is None or last_node is None:
++            return
+         self._update_agent_to_last_nodes(req, last_node)
+         n = last_node
+         if agent_id not in n.agents:

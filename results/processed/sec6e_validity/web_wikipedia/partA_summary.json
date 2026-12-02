@@ -1,0 +1,62 @@
+{
+ "unique_queries_total": 106,
+ "excluded": {
+  "july_error_output": 1
+ },
+ "compared": 105,
+ "changed": 30,
+ "changed_fraction": 0.2857,
+ "visible_compared": 105,
+ "visible_changed": 30,
+ "object_compared": 15,
+ "object_changed": 7,
+ "compare_method": {
+  "lats_digest": 104,
+  "abmcts_prompt_text": 1
+ },
+ "july_page_unknown": {
+  "queries": 5,
+  "now_page_edited_since_july": 5
+ },
+ "page_queries": 87,
+ "edited_page_queries": 72,
+ "attribution": {
+  "changed&edited": 22,
+  "changed&not_edited": 3,
+  "unchanged&edited": 50,
+  "unchanged&not_edited": 12,
+  "changed&july_page_unknown": 5,
+  "list:unchanged": 13
+ },
+ "pass2": {
+  "compared": 105,
+  "visible_changed": 3,
+  "object_changed": 3,
+  "title_changed": 3
+ },
+ "streams": {
+  "lats": {
+   "reads": 368,
+   "july": 264,
+   "now": 104
+  },
+  "abmcts": {
+   "reads": 91,
+   "july": 76,
+   "now": 15
+  }
+ },
+ "audit_july_probe_mismatches": {
+  "flagged": 28,
+  "by_date": {
+   "2026-07-25": 28
+  },
+  "by_term": {
+   "Kiss and Tell (film)": 24,
+   "?": 1,
+   "Annie Morton": 3
+  },
+  "with_revision_since_first_output": 0,
+  "on_alternating_keys": 25
+ }
+}

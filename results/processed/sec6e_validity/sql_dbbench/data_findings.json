@@ -1,0 +1,167 @@
+{
+ "standard.jsonl": {
+  "tasks": 300,
+  "types": {
+   "INSERT": 100,
+   "UPDATE": 100,
+   "other": 17,
+   "counting": 17,
+   "comparison": 17,
+   "ranking": 17,
+   "aggregation-SUM": 8,
+   "aggregation-MIN": 8,
+   "aggregation-MAX": 8,
+   "aggregation-AVG": 8
+  },
+  "gold_sql_location_by_type": {
+   "INSERT:label[0]": 100,
+   "UPDATE:label[0]": 100,
+   "aggregation-AVG:sql.query": 8,
+   "aggregation-MAX:sql.query": 8,
+   "aggregation-MIN:sql.query": 8,
+   "aggregation-SUM:sql.query": 8,
+   "comparison:sql.query": 17,
+   "counting:sql.query": 17,
+   "other:sql.query": 17,
+   "ranking:sql.query": 17
+  },
+  "gold_sql_first_word": {
+   "SELECT": 100,
+   "INSERT": 100,
+   "UPDATE": 100
+  },
+  "delete_statements": 0,
+  "distinct_tables": 294,
+  "tables_shared_by_2plus_tasks": 6,
+  "tasks_on_shared_tables": 12,
+  "max_tasks_per_table": 2
+ },
+ "dev.jsonl": {
+  "tasks": 60,
+  "types": {
+   "INSERT": 20,
+   "UPDATE": 20,
+   "other": 4,
+   "comparison": 4,
+   "counting": 3,
+   "ranking": 3,
+   "aggregation-SUM": 2,
+   "aggregation-MAX": 2,
+   "aggregation-MIN": 1,
+   "aggregation-AVG": 1
+  },
+  "gold_sql_location_by_type": {
+   "INSERT:label[0]": 20,
+   "UPDATE:label[0]": 20,
+   "aggregation-AVG:sql.query": 1,
+   "aggregation-MAX:sql.query": 2,
+   "aggregation-MIN:sql.query": 1,
+   "aggregation-SUM:sql.query": 2,
+   "comparison:sql.query": 4,
+   "counting:sql.query": 3,
+   "other:sql.query": 4,
+   "ranking:sql.query": 3
+  },
+  "gold_sql_first_word": {
+   "SELECT": 20,
+   "INSERT": 20,
+   "UPDATE": 20
+  },
+  "delete_statements": 0,
+  "distinct_tables": 60,
+  "tables_shared_by_2plus_tasks": 0,
+  "tasks_on_shared_tables": 0,
+  "max_tasks_per_table": 1
+ },
+ "extend_std.json": {
+  "tasks": 1235,
+  "types": {
+   "other": 179,
+   "comparison": 179,
+   "counting": 178,
+   "ranking": 178,
+   "aggregation-MIN": 91,
+   "aggregation-SUM": 90,
+   "aggregation-MAX": 90,
+   "aggregation-AVG": 90,
+   "INSERT": 80,
+   "UPDATE": 80
+  },
+  "gold_sql_location_by_type": {
+   "INSERT:label[0]": 80,
+   "UPDATE:label[0]": 80,
+   "aggregation-AVG:sql.query": 90,
+   "aggregation-MAX:sql.query": 90,
+   "aggregation-MIN:sql.query": 91,
+   "aggregation-SUM:sql.query": 90,
+   "comparison:sql.query": 179,
+   "counting:sql.query": 178,
+   "other:sql.query": 179,
+   "ranking:sql.query": 178
+  },
+  "gold_sql_first_word": {
+   "SELECT": 1069,
+   "INSERT": 80,
+   "UPDATE": 80,
+   "THIS": 3,
+   "SORRY": 2,
+   "THERE": 1
+  },
+  "delete_statements": 0,
+  "distinct_tables": 1035,
+  "tables_shared_by_2plus_tasks": 158,
+  "tasks_on_shared_tables": 358,
+  "max_tasks_per_table": 7
+ },
+ "db_out_new.jsonl": {
+  "tasks": 4803,
+  "types": {
+   "UPDATE": 1586,
+   "SELECT": 1290,
+   "INSERT": 897,
+   "comparison": 177,
+   "counting": 169,
+   "ranking": 168,
+   "other": 167,
+   "aggregation-MIN": 90,
+   "aggregation-MAX": 87,
+   "aggregation-AVG": 87,
+   "aggregation-SUM": 85
+  },
+  "gold_sql_location_by_type": {
+   "INSERT:label[0]": 80,
+   "INSERT:sql.query": 817,
+   "SELECT:sql.query": 1290,
+   "UPDATE:label[0]": 80,
+   "UPDATE:sql.query": 1506,
+   "aggregation-AVG:sql.query": 87,
+   "aggregation-MAX:sql.query": 87,
+   "aggregation-MIN:sql.query": 90,
+   "aggregation-SUM:sql.query": 85,
+   "comparison:sql.query": 177,
+   "counting:sql.query": 169,
+   "other:sql.query": 167,
+   "ranking:sql.query": 168
+  },
+  "gold_sql_first_word": {
+   "SELECT": 2310,
+   "UPDATE": 1589,
+   "INSERT": 893,
+   "THIS": 3,
+   "?": 3,
+   "SORRY": 2,
+   "WITH": 2,
+   "THERE": 1
+  },
+  "delete_statements": 0,
+  "distinct_tables": 1001,
+  "tables_shared_by_2plus_tasks": 846,
+  "tasks_on_shared_tables": 4648,
+  "max_tasks_per_table": 11
+ },
+ "overlap_with_db_out_new": {
+  "standard.jsonl": 0,
+  "dev.jsonl": 0,
+  "extend_std.json": 1190
+ }
+}

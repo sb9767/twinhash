@@ -1,0 +1,14 @@
+domain,tool,seeds,reads,p1_served,p1_stale,full_served,full_stale
+airline,calculate,5,110,0,0,0,0
+airline,get_reservation_details,5,1150,560,173,448,0
+airline,get_user_details,5,385,200,90,144,0
+airline,list_all_airports,5,20,10,0,15,0
+airline,search_direct_flight,5,395,75,0,155,0
+airline,search_onestop_flight,5,135,35,0,55,0
+retail,calculate,5,85,0,0,5,0
+retail,find_user_id_by_email,5,530,160,0,69,0
+retail,find_user_id_by_name_zip,5,970,676,16,351,0
+retail,get_order_details,5,2710,1725,1141,1496,0
+retail,get_product_details,5,980,570,0,770,0
+retail,get_user_details,5,1015,745,172,671,0
+retail,list_all_product_types,5,155,120,0,150,0

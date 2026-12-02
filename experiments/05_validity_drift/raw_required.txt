@@ -1,0 +1,41 @@
+# results/raw paths this group reads (sub-paths of each campaign, same names as the original run records).
+# Scripts in 01_characterization and 06_oit_scaling that this group imports read further paths of their own.
+abmcts_cap1_probe/
+abmcts_cap1_probe_batchA/
+abmcts_cap2_probe/
+abmcts_probe/
+abmcts_probe_v2/
+agentbench_lats_14b/
+e1_agentflow_sweep/
+e1b_memoization/
+e1c_model_sensitivity/
+e10_aflow_v2/
+e10_width_sweep/campaign_n2.log
+e10_width_sweep/rerun_queue.log
+e10_width_sweep/n2/lats_hotpotqa/{_runaway_joint_r1,_runaway_joint_r2,joint_r1,joint_r2,baseline_r1,baseline_r2}/
+e9_t0_matrix/_frozen_singleflight_archive_20260717/
+e9_t0_matrix/_retry_archive_lats_math_joint_r1/
+e9_t0_matrix/_retry_archive_lats_math_joint_r2/
+e9_t0_matrix/lats_math/
+e9_t0_matrix/{lats,llmcompiler,react}_humaneval/*/results.events.jsonl
+e9_t0_matrix/llmcompiler_hotpotqa/baseline_r*/results.events.jsonl
+e9_t0_response_cache/
+figs_paper/data/
+hotpot_observe_reflag/
+llm_trace_replay/{lats_hotpotqa,abmcts_hotpotqa}/
+llmcompiler_humaneval_cell/
+rev1/st_sql/raw/
+rev1/st_swe/runs/
+rev1/st_web/
+swe_track/swe_lite_smoke_20260715_235151/
+swe_track/swe_lite_smoke_20260716_004806/
+tau_policy_lift/
+unified_matrix_14b/
+**/proxy_log*.jsonl      (x2_scan_proxy_runaways.py scans RAW recursively: 453 files)
+# including these, whose directories nothing else reads (without them proxy_log_scan.csv loses rows):
+e9_t0_matrix/_fixcamp_nosingleflight_20260717/lats_hotpotqa/joint_r1/proxy_log.jsonl
+e9_t0_matrix/_fixcamp_nosingleflight_20260717/lats_hotpotqa/joint_r2/proxy_log.jsonl
+e9_t0_matrix/_retry_archive_lats_hotpotqa_joint_r1/proxy_log.jsonl
+e9_t0_matrix/_retry_archive_lats_hotpotqa_joint_r2/proxy_log.jsonl
+e9_t0_matrix/_smoke_archive_lats_hotpotqa_cache_r1/proxy_log.jsonl
+*/*/*/tool_events.jsonl  (x2_extra_live_tool_audit.py globs RAW: 91 files)

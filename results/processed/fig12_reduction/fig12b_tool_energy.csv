@@ -1,0 +1,19 @@
+order,framework,workload,value,std,status,note
+1,τ-bench,airline,69.1,0.2,matches_table,
+2,τ-bench,retail,67.7,2.6,matches_table,
+3,SWE,SWE-Lite,13.6,,corrected,"corrected: busy-time proxy equals the corrected tool-layer TIME value -> 13.6 | corrected cell: basis is one pooled offline replay (no replicate spread) -> std left empty, not invented"
+4,ReAct,HotpotQA,0.0,,not_drawn,
+5,ReAct,MATH,0.0,,not_drawn,
+6,ReAct,HumanEval,0.0,,not_drawn,
+7,LLMCompiler,HotpotQA,27.3,1.6,matches_table,
+8,LLMCompiler,MATH,7.1,0.0,matches_table,
+9,LLMCompiler,HumanEval,1.7,,corrected,"corrected: busy-time proxy equals the corrected tool-layer TIME value -> 1.7 | corrected cell: basis is a single live run (no replicate spread) -> std left empty, not invented"
+10,LATS,HotpotQA,40.2,25.3,matches_table,
+11,LATS,MATH,58.7,10.1,matches_table,
+12,LATS,HumanEval,0.0,,corrected,"corrected: tool-layer energy uses the busy-time proxy (energy ~ tool busy time), which by construction equals the corrected tool-layer TIME value -> 0.0 | corrected cell: basis is a single live run (no replicate spread) -> std left empty, not invented"
+13,AB-MCTS,HotpotQA,70.8,8.1,matches_table,
+14,AB-MCTS,MATH,59.3,2.6,matches_table,
+15,AB-MCTS,HumanEval,78.0,0.6,matches_table,
+16,AFlow,HotpotQA,17.1,9.2,matches_table,
+17,AFlow,MATH,8.5,8.7,differs_from_table,
+18,AFlow,HumanEval,40.9,28.4,matches_table,

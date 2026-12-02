@@ -1,0 +1,44 @@
+# Run records, published separately
+results/raw/
+
+# Not part of the public artifact
+restricted/
+archive/
+
+# Scratch space
+temp/*
+!temp/.gitkeep
+
+# Harness checkouts created by third_party/fetch.sh
+third_party/*
+!third_party/fetch.sh
+!third_party/pins.tsv
+!third_party/README.md
+
+# Local environments and tools
+.venv/
+.codegraph/
+.claude/
+.vscode/
+
+# Secrets
+.env
+.env.*
+*.env
+
+# Build output
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+*.o
+*.so
+*.ninja*
+
+.DS_Store
+
+# Log folder created by AFlow when run from the repo root
+/logs/
+
+# Paper sources and correspondence: the paper is published separately
+docs/paper/

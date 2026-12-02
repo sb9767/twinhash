@@ -1,0 +1,142 @@
+# AgentBench proxy config for the E9 T0-matrix / live-llmcompiler campaign family.
+#
+# trace_path below is repo-root-relative (the original hardcoded this machine's absolute
+# path; there is no templating mechanism in this file, so a launcher that actually needs
+# save_trace must resolve this path itself, e.g. by passing --benchmark-trace-output on the
+# command line the way run_live_llmcompiler.sh's probe invocation already does, which
+# overrides this value -- see src/integration/agentbench_probe.py).
+global:
+  model: "qwen3-14b"
+  host: 127.0.0.1
+  port: 8020
+  temperature: 0.0
+  samples: 10
+  shuffle: false
+  save_trace: true
+  trace_path: "results/raw/e9_t0_response_cache/full_trace.json"
+  webshop_url: "http://localhost:3000"
+
+agents:
+  react_hotpotqa:
+    type: "react"
+    workload: "hotpotqa"
+    iteration_limit: 30
+    fewshot: 5
+
+  reflexion_hotpotqa:
+    type: "reflexion"
+    workload: "hotpotqa"
+    fewshot: 2
+    context_limit: 2000
+    iteration_limit: 10
+    reflection_limit: 3
+
+  lats_hotpotqa:
+    type: "lats"
+    workload: "hotpotqa"
+    fewshot: 1
+    iteration_limit: 20
+    max_depth: 7
+    n_generate_sample: 5
+    n_evaluate_sample: 1
+    sampling_temperature: 1.0
+
+  llmcompiler_hotpotqa:
+    type: "llmcompiler"
+    workload: "hotpotqa"
+    fewshot: 3
+    max_replan: 20
+    max_chat_history: 10
+
+  react_webshop:
+    type: "react"
+    workload: "webshop"
+    iteration_limit: 30
+    fewshot: 5
+
+  reflexion_webshop:
+    type: "reflexion"
+    workload: "webshop"
+    fewshot: 2
+    context_limit: 2000
+    iteration_limit: 10
+    reflection_limit: 3
+
+  lats_webshop:
+    type: "lats"
+    workload: "webshop"
+    fewshot: 1
+    iteration_limit: 20
+    max_depth: 15
+    n_generate_sample: 5
+    n_evaluate_sample: 1
+    sampling_temperature: 1.0
+
+  llmcompiler_webshop:
+    type: "llmcompiler"
+    workload: "webshop"
+    fewshot: 3
+    max_replan: 20
+    max_chat_history: 10
+
+  react_math:
+    type: "react"
+    workload: "math"
+    iteration_limit: 30
+    fewshot: 2
+
+  reflexion_math:
+    type: "reflexion"
+    workload: "math"
+    fewshot: 2
+    context_limit: 2000
+    iteration_limit: 10
+    reflection_limit: 3
+
+  lats_math:
+    type: "lats"
+    workload: "math"
+    fewshot: 1
+    iteration_limit: 20
+    max_depth: 7
+    n_generate_sample: 5
+    n_evaluate_sample: 1
+    sampling_temperature: 1.0
+
+  llmcompiler_math:
+    type: "llmcompiler"
+    workload: "math"
+    fewshot: 3
+    max_replan: 20
+    max_chat_history: 10
+
+  react_humaneval:
+    type: "react"
+    workload: "humaneval"
+    iteration_limit: 30
+    fewshot: 1
+
+  reflexion_humaneval:
+    type: "reflexion"
+    workload: "humaneval"
+    fewshot: 1
+    context_limit: 2000
+    iteration_limit: 10
+    reflection_limit: 3
+
+  lats_humaneval:
+    type: "lats"
+    workload: "humaneval"
+    fewshot: 1
+    iteration_limit: 20
+    max_depth: 8
+    n_generate_sample: 5
+    n_evaluate_sample: 1
+    sampling_temperature: 1.0
+
+  llmcompiler_humaneval:
+    type: "llmcompiler"
+    workload: "humaneval"
+    fewshot: 3
+    max_replan: 20
+    max_chat_history: 10

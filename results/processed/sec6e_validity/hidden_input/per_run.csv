@@ -1,0 +1,25 @@
+group,cell,run_label,calls,hits_argkey,consistent_hits,collided_hits,served_calls,served_consistent,served_collided,collided_time_s,time_estimator,validation_violations
+LATS,lats_humaneval,observe,28,7,0,7,0,0,0,,n/a (observe: nothing served),0
+LATS,lats_humaneval,cache_r1,56,23,2,21,0,0,0,0.0,creator's own elapsed_s,n/a (live arm: served calls don't re-execute)
+LATS,lats_humaneval,cache_r2,66,20,3,17,0,0,0,0.0,creator's own elapsed_s,n/a (live arm: served calls don't re-execute)
+LATS,lats_humaneval,joint_r1,41,8,0,8,8,0,8,0.015,creator's own elapsed_s,n/a (live arm: served calls don't re-execute)
+LATS,lats_humaneval,joint_r2,33,8,0,8,8,0,8,0.013,creator's own elapsed_s,n/a (live arm: served calls don't re-execute)
+LATS,lats_humaneval,joint_r3,34,7,0,7,7,0,7,0.013,creator's own elapsed_s,n/a (live arm: served calls don't re-execute)
+LATS,lats_humaneval,joint_r4,29,7,2,5,7,2,5,0.009,creator's own elapsed_s,n/a (live arm: served calls don't re-execute)
+LATS,lats_humaneval,joint_r5,36,7,0,7,7,0,7,0.014,creator's own elapsed_s,n/a (live arm: served calls don't re-execute)
+LATS,lats_humaneval,t3only_r1,35,7,2,5,7,2,5,0.007,creator's own elapsed_s,n/a (live arm: served calls don't re-execute)
+LATS,lats_humaneval,t3only_r2,36,7,0,7,7,0,7,0.013,creator's own elapsed_s,n/a (live arm: served calls don't re-execute)
+LLMCompiler,llmcompiler_humaneval,observe,30,2,0,2,0,0,0,,n/a (observe: nothing served),0
+LLMCompiler,llmcompiler_humaneval,cache_r1,84,44,16,28,0,0,0,0.0,creator's own elapsed_s,n/a (live arm: served calls don't re-execute)
+LLMCompiler,llmcompiler_humaneval,cache_r2,38,2,0,2,0,0,0,0.0,creator's own elapsed_s,n/a (live arm: served calls don't re-execute)
+LLMCompiler,llmcompiler_humaneval,t3only_r1,32,2,1,1,2,1,1,0.006,creator's own elapsed_s,n/a (live arm: served calls don't re-execute)
+LLMCompiler,llmcompiler_humaneval,t3only_r2,27,1,0,1,1,0,1,0.008,creator's own elapsed_s,n/a (live arm: served calls don't re-execute)
+ReAct,react_humaneval,observe,11,0,0,0,0,0,0,,n/a (observe: nothing served),0
+ReAct,react_humaneval,cache_r1,23,10,0,10,0,0,0,0.0,creator's own elapsed_s,n/a (live arm: served calls don't re-execute)
+ReAct,react_humaneval,cache_r2,11,0,0,0,0,0,0,0.0,creator's own elapsed_s,n/a (live arm: served calls don't re-execute)
+ReAct,react_humaneval,t3only_r1,11,0,0,0,0,0,0,0.0,creator's own elapsed_s,n/a (live arm: served calls don't re-execute)
+ReAct,react_humaneval,t3only_r2,13,0,0,0,0,0,0,0.0,creator's own elapsed_s,n/a (live arm: served calls don't re-execute)
+AB-MCTS,abmcts_humaneval,observe_baseline_r1,100,78,78,0,0,0,0,,n/a (observe: nothing served),0
+AB-MCTS,abmcts_humaneval,observe_baseline_r2,100,79,79,0,0,0,0,,n/a (observe: nothing served),0
+AB-MCTS,abmcts_humaneval,live_joint_r1,179,155,155,0,155,155,0,0.0,creator's own elapsed_s,n/a (live arm: served calls don't re-execute)
+AB-MCTS,abmcts_humaneval,live_joint_r2,179,154,154,0,154,154,0,0.0,creator's own elapsed_s,n/a (live arm: served calls don't re-execute)

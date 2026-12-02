@@ -1,0 +1,245 @@
+{
+ "logs_total": 453,
+ "logs_unique": 407,
+ "cache_on_logs_unique": 200,
+ "breaker_cutoff_used": "2026-07-19 16:00:00",
+ "last_runaway_end": "2026-07-19 15:51:04",
+ "first_log_with_livelock_break": "2026-07-19 18:15:36",
+ "pre_breaker": {
+  "arms": 40,
+  "runaway_arms": 7,
+  "runaways": [
+   [
+    "e10_width_sweep/n2/lats_hotpotqa/_runaway_joint_r1/proxy_log.jsonl",
+    481838,
+    481341,
+    0.99897,
+    3594.2,
+    {
+     "miss": 292,
+     "hit": 481546
+    }
+   ],
+   [
+    "e10_width_sweep/n2/lats_hotpotqa/_runaway_joint_r2/proxy_log.jsonl",
+    491769,
+    491636,
+    0.99973,
+    3594.6,
+    {
+     "miss": 128,
+     "hit": 491641
+    }
+   ],
+   [
+    "e9_t0_matrix/_fixcamp_nosingleflight_20260717/lats_hotpotqa/joint_r1/proxy_log.jsonl",
+    295813,
+    295547,
+    0.9991,
+    2394.2,
+    {
+     "miss": 248,
+     "hit": 295565
+    }
+   ],
+   [
+    "e9_t0_matrix/_retry_archive_lats_hotpotqa_joint_r1/proxy_log.jsonl",
+    688636,
+    688530,
+    0.99985,
+    3594.1,
+    {
+     "miss": 105,
+     "hit": 688531
+    }
+   ],
+   [
+    "e9_t0_matrix/_retry_archive_lats_hotpotqa_joint_r2/proxy_log.jsonl",
+    503410,
+    503135,
+    0.99945,
+    3594.4,
+    {
+     "miss": 206,
+     "hit": 503199,
+     "miss_error": 5
+    }
+   ],
+   [
+    "e9_t0_matrix/lats_hotpotqa/cache_r1/proxy_log.jsonl",
+    107654,
+    107215,
+    0.99592,
+    3594.4,
+    {
+     "miss": 369,
+     "hit": 68,
+     "miss_error": 107217
+    }
+   ],
+   [
+    "e9_t0_response_cache/cache/proxy_log.attempt1_infinite_loop.jsonl",
+    851428,
+    851375,
+    0.99994,
+    3594.6,
+    {
+     "coalesced_hit": 40,
+     "miss": 18,
+     "hit": 851370
+    }
+   ]
+  ]
+ },
+ "pre_breaker_cache_served_runaways": 6,
+ "post_breaker": {
+  "arms": 160,
+  "runaway_arms": 0,
+  "arms_with_breaks": 54,
+  "total_breaks": 586,
+  "max_top_key_count": 300,
+  "max_lines": 3000
+ },
+ "lats_hotpotqa_joint_pre_breaker": {
+  "arms": 9,
+  "cache_served_runaways": 5,
+  "arms_with_breaks": 0,
+  "total_breaks": 0,
+  "paths": [
+   [
+    "e10_width_sweep/n2/lats_hotpotqa/_runaway_joint_r1/proxy_log.jsonl",
+    481838,
+    481341,
+    0,
+    "2026-07-19 13:28:21"
+   ],
+   [
+    "e10_width_sweep/n2/lats_hotpotqa/_runaway_joint_r2/proxy_log.jsonl",
+    491769,
+    491636,
+    0,
+    "2026-07-19 14:51:09"
+   ],
+   [
+    "e10_width_sweep/n8/lats_hotpotqa/_smoke_joint_r1/proxy_log.jsonl",
+    314,
+    57,
+    0,
+    "2026-07-19 00:46:10"
+   ],
+   [
+    "e9_t0_matrix/_fixcamp_nosingleflight_20260717/lats_hotpotqa/joint_r1/proxy_log.jsonl",
+    295813,
+    295547,
+    0,
+    "2026-07-17 12:31:06"
+   ],
+   [
+    "e9_t0_matrix/_fixcamp_nosingleflight_20260717/lats_hotpotqa/joint_r2/proxy_log.jsonl",
+    708,
+    60,
+    0,
+    "2026-07-17 13:11:10"
+   ],
+   [
+    "e9_t0_matrix/_retry_archive_lats_hotpotqa_joint_r1/proxy_log.jsonl",
+    688636,
+    688530,
+    0,
+    "2026-07-15 04:53:50"
+   ],
+   [
+    "e9_t0_matrix/_retry_archive_lats_hotpotqa_joint_r2/proxy_log.jsonl",
+    503410,
+    503135,
+    0,
+    "2026-07-15 05:53:55"
+   ],
+   [
+    "e9_t0_matrix/lats_hotpotqa/joint_r1/proxy_log.jsonl",
+    780,
+    60,
+    0,
+    "2026-07-15 11:02:06"
+   ],
+   [
+    "e9_t0_matrix/lats_hotpotqa/joint_r2/proxy_log.jsonl",
+    810,
+    45,
+    0,
+    "2026-07-15 11:20:33"
+   ]
+  ]
+ },
+ "lats_hotpotqa_joint_post_breaker": {
+  "arms": 9,
+  "cache_served_runaways": 0,
+  "arms_with_breaks": 9,
+  "total_breaks": 31,
+  "paths": [
+   [
+    "e10_width_sweep/n10/lats_hotpotqa/joint_r1/proxy_log.jsonl",
+    1279,
+    45,
+    4,
+    "2026-07-19 21:30:46"
+   ],
+   [
+    "e10_width_sweep/n10/lats_hotpotqa/joint_r2/proxy_log.jsonl",
+    1577,
+    60,
+    8,
+    "2026-07-19 22:24:45"
+   ],
+   [
+    "e10_width_sweep/n2/lats_hotpotqa/joint_r1/proxy_log.jsonl",
+    624,
+    58,
+    4,
+    "2026-07-20 05:30:00"
+   ],
+   [
+    "e10_width_sweep/n2/lats_hotpotqa/joint_r2/proxy_log.jsonl",
+    599,
+    33,
+    3,
+    "2026-07-20 05:44:15"
+   ],
+   [
+    "e10_width_sweep/n8/lats_hotpotqa/joint_r1/proxy_log.jsonl",
+    1114,
+    52,
+    1,
+    "2026-07-20 06:24:52"
+   ],
+   [
+    "e10_width_sweep/n8/lats_hotpotqa/joint_r2/proxy_log.jsonl",
+    1079,
+    68,
+    3,
+    "2026-07-19 18:15:36"
+   ],
+   [
+    "e9_t0_matrix/lats_hotpotqa/joint_r3/proxy_log.jsonl",
+    756,
+    45,
+    1,
+    "2026-07-25 23:35:58"
+   ],
+   [
+    "e9_t0_matrix/lats_hotpotqa/joint_r4/proxy_log.jsonl",
+    782,
+    35,
+    1,
+    "2026-07-25 23:57:37"
+   ],
+   [
+    "e9_t0_matrix/lats_hotpotqa/joint_r5/proxy_log.jsonl",
+    745,
+    65,
+    6,
+    "2026-07-26 00:16:04"
+   ]
+  ]
+ }
+}

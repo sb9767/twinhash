@@ -1,0 +1,9 @@
+source,group,events,both_hit,both_miss,original_only_hit,new_only_hit,original_matches_recorded,original_mismatches_recorded
+hotpot_observe_reflag,lats_hotpotqa,172,109,63,0,0,133,39
+hotpot_observe_reflag,llmcompiler_hotpotqa,65,20,42,3,0,64,1
+hotpot_observe_reflag,react_hotpotqa,19,0,19,0,0,19,0
+abmcts_probe,abmcts_probe/hotpotqa/baseline_r3,238,195,43,0,0,227,11
+abmcts_probe,abmcts_probe/hotpotqa/baseline_r4,304,263,41,0,0,285,19
+abmcts_probe,abmcts_probe/hotpotqa/baseline_r5,340,289,50,1,0,337,3
+abmcts_probe,abmcts_probe_v2/hotpotqa/baseline_r1,284,250,34,0,0,265,19
+abmcts_probe,abmcts_probe_v2/hotpotqa/baseline_r2,273,241,32,0,0,242,31

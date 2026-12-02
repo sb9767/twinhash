@@ -1,0 +1,11 @@
+﻿model,type,params_b,speedup_dram_transfer_bound,speedup_end_to_end_est,validated,kv_assumption
+1.7B,dense-modeled,1.7,2.78,0.81,True,"GQA 8kv x 128hd, const/layer"
+4B,dense-modeled,4.0,5.08,1.48,True,"GQA 8kv x 128hd, const/layer"
+8B,dense-modeled,8.2,10.42,3.03,True,"GQA 8kv x 128hd, const/layer"
+14B,dense-modeled,14.8,16.93,4.93,True,"GQA 8kv x 128hd, const/layer"
+27B,dense-modeled,27.0,19.92,5.8,False,"GQA 8kv x 128hd, const/layer"
+32B,dense-modeled,32.8,23.45,6.83,False,"GQA 8kv x 128hd, const/layer"
+70B,dense-modeled,70.0,40.03,11.66,False,"GQA 8kv x 128hd, const/layer"
+405B,dense-modeled,405.0,147.06,42.82,False,"GQA 8kv x 128hd, const/layer"
+30B-A3B,moe-modeled,30,3.15,0.92,False,"GQA 8kv x 128hd, const/layer"
+35B-A3B,moe-modeled,35,3.34,0.97,False,"GQA 8kv x 128hd, const/layer"

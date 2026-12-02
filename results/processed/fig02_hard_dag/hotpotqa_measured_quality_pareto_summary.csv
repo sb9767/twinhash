@@ -1,0 +1,3 @@
+policy,examples,em,f1,mean_wall_ms,mean_prompt_tokens,mean_decode_tokens,mean_calls,mean_llm_calls,mean_tool_calls,normalized_latency,normalized_prompt_pressure
+simple_direct,16,0.0625,0.0625,1267.1085392357782,56.3125,48.0,1.0,1.0,0.0,1.0,1.0
+complex_retrieve_verify,16,0.375,0.44583333333333336,3155.251146527007,1128.6875,96.0,3.0,2.0,1.0,2.490119077273373,20.043285238623753

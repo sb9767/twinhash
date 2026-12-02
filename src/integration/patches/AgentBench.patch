@@ -1,0 +1,4232 @@
+diff --git a/agent_bench.py b/agent_bench.py
+index 547f2f6..6ca4ac6 100644
+--- a/agent_bench.py
++++ b/agent_bench.py
+@@ -60,13 +60,13 @@ def main(args, cli_overrides: Dict[str, Any] | None = None):
+     try:        
+         print(f"Running agent type: {agent_args.type}")
+         if agent_args.type == "react":
+-            react_main(agent_args)
++            return react_main(agent_args)
+         elif agent_args.type == "reflexion":
+-            reflexion_main(agent_args)
++            return reflexion_main(agent_args)
+         elif agent_args.type == "llmcompiler":
+-            asyncio.run(llmcompiler_main(agent_args))
++            return asyncio.run(llmcompiler_main(agent_args))
+         elif agent_args.type == "lats":
+-            lats_main(agent_args)
++            return lats_main(agent_args)
+         else:
+             print(f"Error: Unknown agent type '{agent_args.type}'", file=sys.stderr)
+             sys.exit(1)
+diff --git a/run_lats.py b/run_lats.py
+index e6a5493..d91f25f 100644
+--- a/run_lats.py
++++ b/run_lats.py
+@@ -60,6 +60,10 @@ def main(args: Any) -> None:
+ 
+     print(f"Loading dataset for workload: {args.workload}")
+     dataset = load_dataset(args.workload, shuffle=_get_attr(args, "shuffle", False))
++    sample_start = int(_get_attr(args, "sample_start", 0))
++    if sample_start < 0 or sample_start >= len(dataset):
++        raise ValueError(f"sample_start={sample_start} outside dataset size {len(dataset)}")
++    dataset = dataset[sample_start:]
+     evaluator = get_evaluation_function(args.workload)
+     samples = min(len(dataset), args.samples) if args.samples else len(dataset)
+ 
+@@ -380,3 +384,10 @@ def main(args: Any) -> None:
+             os.makedirs(trace_dir, exist_ok=True)
+         with open(trace_path, "w", encoding="utf-8") as f:
+             json.dump(all_results, f, indent=2, ensure_ascii=False)
++
++    return {
++        "quality_samples": samples,
++        "quality_pass_count": pass_count,
++        "quality_score_sum": score_sum,
++        "quality_latency_sum_s": sum(latencies),
++    }
+diff --git a/run_llmcompiler.py b/run_llmcompiler.py
+index 1fc38c7..10c7e79 100644
+--- a/run_llmcompiler.py
++++ b/run_llmcompiler.py
+@@ -57,9 +57,140 @@ def get_tools(args):
+     elif args.workload == "webshop":
+         from src.agents.LLMCompiler.configs.webshop.tools import tools
+         return tools
++    elif args.workload == "humaneval":
++        # Reuses GeneratorTool/ExecutorTool/FinishTool from run_react.py's humaneval
++        # branch (src/tools/humaneval_tools/coding_tools.py) as-is; only the LLMCompiler
++        # wrapping is new. "execute"/"finish" are plan-level tools here (unlike ReAct,
++        # where the ReAct loop itself calls them) because they must go through the
++        # planner's ast.literal_eval-based arg parser -- the joinner's own
++        # Finish(answer)/Replan(reason) extraction (agent.py::_parse_joinner_output)
++        # does a naive first-"("/first-")" scan that truncates any answer containing
++        # parentheses, which Python source always has. So code only ever travels
++        # through execute(...)/finish(...) plan actions (single-line, escaped-string
++        # args); the joinner only ever sees/emits short paren-free text (see
++        # configs/humaneval/prompt.py). _RecordingFinishTool records finish's real,
++        # hidden-test-verified result so run_agent() can grade from that side channel
++        # instead of trusting the joinner's transcription.
++        from src.agents.LLMCompiler.tools.base import Tool
++        from src.tools.humaneval_tools.coding_tools import ExecutorTool, FinishTool
++
++        class _RecordingFinishTool(FinishTool):
++            last_result: str = ""
++
++            def _run(self, func_impl) -> str:
++                result = super()._run(func_impl)
++                self.last_result = result
++                return result
++
++        exe = ExecutorTool(language="python", is_leet=False)
++        finish = _RecordingFinishTool()
++        tools = [
++            Tool(
++                name="execute",
++                func=exe.ainvoke,
++                description=(
++                    'execute("full python function implementation") -> str:\n'
++                    " - Runs the implementation against internal example tests.\n"
++                    " - Input must be the ENTIRE implementation (including the `def` line) as "
++                    "ONE double-quoted Python string literal on a single line, using \\n for "
++                    "line breaks and literal spaces for indentation -- never a real multi-line "
++                    "block or a ``` code fence.\n"
++                    " - Returns Passed/Failed plus feedback from the internal tests."
++                ),
++                stringify_rule=lambda a: f"execute({json.dumps(a[0])})",
++            ),
++            Tool(
++                name="finish",
++                func=finish.ainvoke,
++                description=(
++                    'finish("full python function implementation") -> str:\n'
++                    " - Same single-line escaped-string input format as execute.\n"
++                    " - Submits the implementation for grading against the real hidden test "
++                    "suite. Only call this after execute(...) reported Passed on the same "
++                    "implementation.\n"
++                    ' - Returns "Answer: True" if all hidden tests pass, else "Answer: False".'
++                ),
++                stringify_rule=lambda a: f"finish({json.dumps(a[0])})",
++            ),
++        ]
++        return tools
++    elif args.workload == "math":
++        # Reuses WolframAlphaTool/CalculatorTool/FinishTool from run_react.py's math
++        # branch (src/tools/math_tools/math_tools.py) as-is; only the LLMCompiler
++        # wrapping is new. Tool names ("wolframalpha"/"simplecalc") match the
++        # convention the other math agents in this repo already use (see
++        # src/agents/LATS/math/search.py and scripts/p_object_runtime.py::SAFE_TOOLS),
++        # so p-object memoization eligibility keys on them correctly.
++        # Like humaneval, "finish" is recorded through a side channel instead of
++        # trusted from the joinner: MATH-500 answers routinely contain raw
++        # parentheses (ordered pairs, intervals, "\left( ... \right)"), and the
++        # joinner's own Finish(answer)/Replan(reason) extraction
++        # (agent.py::_parse_joinner_output) does a naive first-"("/first-")" scan
++        # that truncates any answer containing one -- same hazard as humaneval's
++        # source-with-parens problem. Unlike humaneval's FinishTool, math's
++        # FinishTool defines an explicit async _arun (not just _run), so the
++        # recording wrapper overrides both or the override would be silently
++        # skipped on the async call path used below (func=finish.ainvoke).
++        from src.agents.LLMCompiler.tools.base import Tool
++        from src.tools.math_tools.math_tools import WolframAlphaTool, CalculatorTool, FinishTool
++
++        class _RecordingFinishTool(FinishTool):
++            last_result: str = ""
++
++            def _run(self, answer: str = "") -> str:
++                result = super()._run(answer)
++                self.last_result = result
++                return result
++
++            async def _arun(self, answer: str = "") -> str:
++                result = await super()._arun(answer)
++                self.last_result = result
++                return result
++
++        wolfram = WolframAlphaTool()
++        calc = CalculatorTool()
++        finish = _RecordingFinishTool()
++        tools = [
++            Tool(
++                name="wolframalpha",
++                func=wolfram.ainvoke,
++                description=(
++                    'wolframalpha("mathematical expression or equation") -> str:\n'
++                    " - Solves complex mathematical equations and performs symbolic "
++                    "computation (algebra, calculus, equation solving).\n"
++                    " - Input must be ONE double-quoted Python string literal on a single line.\n"
++                    ' - Use for anything simplecalc cannot evaluate directly, e.g. "Solve 2a + 3 '
++                    '= 2 - 5", "Factor c^2 + 6c - 27", "Integrate x^2 from 0 to 1".'
++                ),
++                stringify_rule=lambda a: f"wolframalpha({json.dumps(a[0])})",
++            ),
++            Tool(
++                name="simplecalc",
++                func=calc.ainvoke,
++                description=(
++                    'simplecalc("numexpr expression") -> str:\n'
++                    " - Evaluates a single-line numeric expression using Python's numexpr "
++                    'library, e.g. "37593 * 67" or "37593**(1/5)".\n'
++                    " - Input must be ONE double-quoted Python string literal on a single line."
++                ),
++                stringify_rule=lambda a: f"simplecalc({json.dumps(a[0])})",
++            ),
++            Tool(
++                name="finish",
++                func=finish.ainvoke,
++                description=(
++                    'finish("final answer") -> str:\n'
++                    " - Submits the final answer: a short value or LaTeX expression with no "
++                    '\'=\' sign, e.g. "-12", "\\frac{-6}{5}", "(1,2)".\n'
++                    " - Input must be ONE double-quoted Python string literal on a single line."
++                ),
++                stringify_rule=lambda a: f"finish({json.dumps(a[0])})",
++            ),
++        ]
++        return tools
+     else:
+         raise NotImplementedError(f"Not implmented error: {args.workload}")
+-    
++
+ 
+ def get_prompt(args):
+     if args.workload == "hotpotqa":
+@@ -68,11 +199,17 @@ def get_prompt(args):
+     elif args.workload == "webshop":
+         from src.agents.LLMCompiler.configs.webshop.prompt import get_output_prompt, get_planner_prompt
+         return get_output_prompt(args.fewshot), get_planner_prompt(args.fewshot)
++    elif args.workload == "humaneval":
++        from src.agents.LLMCompiler.configs.humaneval.prompt import get_output_prompt, get_planner_prompt
++        return get_output_prompt(args.fewshot), get_planner_prompt(args.fewshot)
++    elif args.workload == "math":
++        from src.agents.LLMCompiler.configs.math.prompt import get_output_prompt, get_planner_prompt
++        return get_output_prompt(args.fewshot), get_planner_prompt(args.fewshot)
+     else:
+         raise NotImplementedError(f"Not implmented error: {args.workload}")
+ 
+ @traceable()
+-async def run_agent(args, agent, question, label=None, evaluator=None):
++async def run_agent(args, agent, question, label=None, evaluator=None, finish=None):
+     def print_pass_fail(ispass):
+         if ispass:
+             print(Fore.GREEN + "PASS" + Style.RESET_ALL)
+@@ -81,7 +218,16 @@ async def run_agent(args, agent, question, label=None, evaluator=None):
+     start = time.time()
+     raw_answer = await agent.arun(question, callbacks=None)
+     end = time.time()
+-    output = parse_answer(raw_answer)
++    if args.workload in ("humaneval", "math"):
++        # Grade from finish's own recorded result rather than raw_answer: the
++        # joinner's Finish(answer) text is deliberately kept short and paren-free
++        # (see configs/humaneval/prompt.py, configs/math/prompt.py) since its
++        # extraction can't safely carry source code (humaneval) or LaTeX pairs/
++        # intervals like "(1,2)" (math). If finish(...) was never called, there is
++        # no submission -- grade as failed, matching "unfinished = incorrect" convention.
++        output = parse_answer(finish.last_result or "Answer: False")
++    else:
++        output = parse_answer(raw_answer)
+     print(f'Output: {Fore.CYAN+Style.BRIGHT+output+Style.RESET_ALL}')
+     if args.workload == "hotpotqa":
+         ispass, _ = evaluator(output, label)
+@@ -95,6 +241,14 @@ async def run_agent(args, agent, question, label=None, evaluator=None):
+             ispass, score = False, 0.0
+         print_pass_fail(ispass)
+         return {"output": output, "ispass": ispass, "score": score, "time": end - start}
++    elif args.workload == "humaneval":
++        ispass, _ = evaluator(output, label)
++        print_pass_fail(ispass)
++        return {"output": output, "ispass": ispass, "score": None, "time": end - start}
++    elif args.workload == "math":
++        ispass, _ = evaluator(output, label)
++        print_pass_fail(ispass)
++        return {"output": output, "ispass": ispass, "score": None, "time": end - start}
+     else:
+         raise NotImplementedError(f"Not implmented error: {args.workload}")
+ 
+@@ -105,12 +259,16 @@ async def run_agent(args, agent, question, label=None, evaluator=None):
+ 
+ async def main(args):
+     print_log = bool(getattr(args, "print_log", False))
+-    if args.workload not in ["hotpotqa", "webshop"]:
++    if args.workload not in ["hotpotqa", "webshop", "humaneval", "math"]:
+         raise NotImplementedError(f"Not implmented error: {args.workload}")
+     
+     # Load dataset
+     print(f"Loading dataset for workload: {args.workload}")
+     dataset = load_dataset(args.workload, shuffle=getattr(args, "shuffle", False))
++    sample_start = int(getattr(args, "sample_start", 0))
++    if sample_start < 0 or sample_start >= len(dataset):
++        raise ValueError(f"sample_start={sample_start} outside dataset size {len(dataset)}")
++    dataset = dataset[sample_start:]
+     evaluator = get_evaluation_function(args.workload)
+     samples = min(len(dataset), args.samples) if args.samples else len(dataset)
+ 
+@@ -254,11 +412,108 @@ async def main(args):
+                 raise KeyboardInterrupt
+             except Exception as e:
+                 print(Fore.RED + f"Error: {e}"+Style.RESET_ALL)
+-                
+-    # Save results  
++
++    elif args.workload == "humaneval":
++        from src.tools.humaneval_tools.coding_tools import GeneratorTool
++
++        exe = next(t for t in tools if t.name == "execute").func.__self__
++        finish = next(t for t in tools if t.name == "finish").func.__self__
++        gen = GeneratorTool(name="generate", llm=llm)
++
++        for i in range(samples):
++            try:
++                example = dataset[i]
++                query = example["prompt"]
++                tests = example["test"]
++                entry_point = example["entry_point"]
++                print(Fore.CYAN+Style.BRIGHT+f"[Sample {i+1}/{samples}] {query}"+Style.RESET_ALL)
++
++                finish.entry_point = entry_point
++                finish.tests = tests
++                finish.last_result = ""
++                exe.tests_i = gen.invoke(query)
++
++                with trace("LLMCompiler_trace",
++                            tags=[args.workload,
++                                    args.model,
++                                    "max_replan:"+str(args.max_replan),
++                                    "max_chat_history:"+str(args.max_chat_history),
++                                    "index:"+str(i)]):
++                    output_dict = await run_agent(args=args, agent=agent, question=query, label=None, evaluator=evaluator, finish=finish)
++
++                if output_dict["ispass"]:
++                    pass_count += 1
++
++                latencies.append(output_dict["time"])
++                print(f"Latency: {round(output_dict['time'], 2)} sec\n")
++                pretty_output(i)
++
++                all_results[example["task_id"]] = {
++                    "question": query,
++                    "answer": output_dict["output"],  # not normalized
++                    "ispass": output_dict["ispass"],
++                    "time": output_dict["time"],
++                }
++
++            except KeyboardInterrupt:
++                raise KeyboardInterrupt
++            except Exception as e:
++                print(Fore.RED + f"Error: {e}"+Style.RESET_ALL)
++
++    elif args.workload == "math":
++        # Dataset/evaluator reuse run_lats.py's math branch conventions: raw
++        # example["solution"] (still containing \boxed{...}) as label, keyed by
++        # unique_id -- evaluate_math() extracts \boxed{} from both sides itself.
++        finish = next(t for t in tools if t.name == "finish").func.__self__
++
++        for i in range(samples):
++            try:
++                example = dataset[i]
++                query = example["problem"]
++                label = example["solution"]
++                print(Fore.CYAN+Style.BRIGHT+f"[Sample {i+1}/{samples}] {query}"+Style.RESET_ALL)
++
++                finish.last_result = ""
++
++                with trace("LLMCompiler_trace",
++                            tags=[args.workload,
++                                    args.model,
++                                    "max_replan:"+str(args.max_replan),
++                                    "max_chat_history:"+str(args.max_chat_history),
++                                    "index:"+str(i)]):
++                    output_dict = await run_agent(args=args, agent=agent, question=query, label=label, evaluator=evaluator, finish=finish)
++
++                if output_dict["ispass"]:
++                    pass_count += 1
++
++                latencies.append(output_dict["time"])
++                print(f"Latency: {round(output_dict['time'], 2)} sec\n")
++                pretty_output(i)
++
++                all_results[example.get("unique_id", str(i))] = {
++                    "question": query,
++                    "label": label,
++                    "answer": output_dict["output"],  # not normalized
++                    "ispass": output_dict["ispass"],
++                    "time": output_dict["time"],
++                }
++
++            except KeyboardInterrupt:
++                raise KeyboardInterrupt
++            except Exception as e:
++                print(Fore.RED + f"Error: {e}"+Style.RESET_ALL)
++
++    # Save results
+     if args.save_trace:
+         with open(args.trace_path, "w") as f:
+             json.dump(all_results, f, indent=4)
++
++    return {
++        "quality_samples": samples,
++        "quality_pass_count": pass_count,
++        "quality_score_sum": score_sum,
++        "quality_latency_sum_s": sum(latencies),
++    }
+             
+ if __name__ == "__main__":
+     results = asyncio.get_event_loop().run_until_complete(main())
+diff --git a/run_react.py b/run_react.py
+index d695b98..f995d3f 100644
+--- a/run_react.py
++++ b/run_react.py
+@@ -24,6 +24,10 @@ def main(args):
+     from src.utils import load_dataset, get_evaluation_function
+     print(f"Loading dataset for workload: {args.workload}")
+     dataset = load_dataset(args.workload)
++    sample_start = int(getattr(args, "sample_start", 0))
++    if sample_start < 0 or sample_start >= len(dataset):
++        raise ValueError(f"sample_start={sample_start} outside dataset size {len(dataset)}")
++    dataset = dataset[sample_start:]
+     evaluator = get_evaluation_function(args.workload)
+     samples = min(len(dataset), args.samples) if args.samples else len(dataset)
+     latencies = []
+@@ -212,6 +216,13 @@ def main(args):
+             print(f"Latency: {round(end_time-start_time, 2)} sec\n")
+             pretty_output(i)
+ 
++    return {
++        "quality_samples": samples,
++        "quality_pass_count": pass_count,
++        "quality_score_sum": score_sum,
++        "quality_latency_sum_s": sum(latencies),
++    }
++
+ @traceable()
+ def run_agent(args, agent, messages, label=None, evaluator=None, query=None):
+     score_output = ""
+@@ -250,4 +261,3 @@ def run_agent(args, agent, messages, label=None, evaluator=None, query=None):
+     else:
+         print(Fore.RED + "FAIL" + Style.RESET_ALL)
+     return {"output": output, "ispass": ispass, "score": score}
+-
+diff --git a/run_reflexion.py b/run_reflexion.py
+index 3868a34..cc31fd2 100644
+--- a/run_reflexion.py
++++ b/run_reflexion.py
+@@ -37,6 +37,10 @@ def main(args):
+     from src.utils import load_dataset, get_evaluation_function
+     print(f"Loading dataset for workload: {args.workload}")
+     dataset = load_dataset(args.workload, shuffle=args.shuffle)
++    sample_start = int(getattr(args, "sample_start", 0))
++    if sample_start < 0 or sample_start >= len(dataset):
++        raise ValueError(f"sample_start={sample_start} outside dataset size {len(dataset)}")
++    dataset = dataset[sample_start:]
+     evaluator = get_evaluation_function(args.workload)
+     iteration = min(len(dataset), args.samples) if args.samples else len(dataset)
+     latencies = []
+@@ -204,7 +208,12 @@ def main(args):
+             pretty_output(i)
+     else:
+         NotImplementedError(f"Not implemented error: {args.workload}")
+-    return
++    return {
++        "quality_samples": iteration,
++        "quality_pass_count": num_success,
++        "quality_score_sum": total_score,
++        "quality_latency_sum_s": sum(latencies),
++    }
+ 
+ @traceable()
+ def run_agent(
+diff --git a/src/tools/math_tools/math_tools.py b/src/tools/math_tools/math_tools.py
+index 96ad1d6..c19b0a1 100644
+--- a/src/tools/math_tools/math_tools.py
++++ b/src/tools/math_tools/math_tools.py
+@@ -8,6 +8,13 @@ from langchain_core.tools import BaseTool
+ from pydantic import BaseModel, Field
+ from typing import Optional
+ 
++# Explicit bounds for every Wolfram Alpha network call. Module-level so tests
++# can shrink them; (connect, read) timeouts guarantee a stalled/unreachable
++# server surfaces as a tool-error string instead of hanging the worker.
++WOLFRAM_API_URL = "https://api.wolframalpha.com/v2/query"
++WOLFRAM_CONNECT_TIMEOUT_S = 30.0
++WOLFRAM_READ_TIMEOUT_S = 30.0
++
+ class CalculatorTool(BaseTool):
+     name: str = "Calculator"
+     description: str = """Calculate expression using Python's numexpr library.
+@@ -110,9 +117,10 @@ class WolframAlpha(WolframAlphaAPIWrapper):
+ 
+         try:
+             resp = requests.get(
+-                "https://api.wolframalpha.com/v2/query",
++                WOLFRAM_API_URL,
+                 params={"appid": appid, "input": query, "format": "plaintext"},
+-                timeout=20,
++                # (connect, read) timeout so no network wait is unbounded.
++                timeout=(WOLFRAM_CONNECT_TIMEOUT_S, WOLFRAM_READ_TIMEOUT_S),
+             )
+         except Exception as e:
+             return f"Wolfram Alpha request failed: {type(e).__name__}: {e}"
+@@ -160,14 +168,12 @@ class WolframAlpha(WolframAlphaAPIWrapper):
+ 
+     def run(self, query: str) -> str:
+         """Run query through WolframAlpha and parse all results."""
+-        try:
+-            res = self.wolfram_client.query(query)
+-            answers = self._extract_answers_from_result(res)
+-            if answers:
+-                return "\n".join(answers)
+-        except Exception:
+-            # Some environments/libraries raise AssertionError on non-exact content-type.
+-            pass
++        # Do NOT go through self.wolfram_client (the `wolframalpha` pip
++        # package): its transport exposes no timeout parameter (urllib with
++        # no timeout in <=5.0.x, httpx via asyncio.run in 5.1.x), and it
++        # always cost an extra network round trip before the requests
++        # fallback below. _direct_query hits the same v2 API once, with
++        # explicit connect/read timeouts.
+         return self._direct_query(query)
+ 
+     async def arun(self, query: str) -> str:
+@@ -194,15 +200,37 @@ class WolframAlphaTool(BaseTool):
+ 
+     def _get_api_wrapper(self) -> WolframAlpha:
+         if self.api_wrapper is None:
+-            self.api_wrapper = WolframAlpha()
++            # Pass the AppID explicitly: langchain's validate_environment
++            # raises a pydantic ValidationError when WOLFRAM_ALPHA_APPID is
++            # empty/missing, and that exception must never escape a tool
++            # call (callers gate on a missing AppID in _run first).
++            self.api_wrapper = WolframAlpha(
++                wolfram_alpha_appid=os.getenv("WOLFRAM_ALPHA_APPID", "").strip()
++            )
+         return self.api_wrapper
+ 
+     def _run(self, query: str) -> str:
+         """Run query through WolframAlpha and parse all results."""
+-        return self._get_api_wrapper().run(query)
++        # Fail fast when no AppID is configured: return a tool-error string
++        # immediately, with no network attempt and no wrapper construction
++        # (constructing the wrapper with an empty AppID raises). The agent
++        # sees the error observation and can fall back to the calculator.
++        if self.api_wrapper is None and not os.getenv("WOLFRAM_ALPHA_APPID", "").strip():
++            return (
++                "WolframAlpha tool error: WOLFRAM_ALPHA_APPID is not configured. "
++                "Use the calculator tool instead."
++            )
++        try:
++            return self._get_api_wrapper().run(query)
++        except Exception as e:
++            # Any failure becomes a tool-error string so the agent keeps
++            # running (never crash the step / bubble into the harness).
++            return f"WolframAlpha tool error: {type(e).__name__}: {e}"
+ 
+     async def _arun(self, query: str) -> str:
+-        return await self._get_api_wrapper().arun(query)
++        # Same guarded sync path (requests is blocking, matching the
++        # original arun -> run behavior).
++        return self._run(query)
+     
+ class FinishTool_schema(BaseModel):
+     thought: Optional[str] = Field(
+diff --git a/configs/kvflow_logging.json b/configs/kvflow_logging.json
+new file mode 100644
+index 0000000..76c4bac
+--- /dev/null
++++ b/configs/kvflow_logging.json
+@@ -0,0 +1,24 @@
++{
++  "version": 1,
++  "disable_existing_loggers": false,
++  "formatters": {
++    "standard": {
++      "format": "[%(asctime)s] %(levelname)s %(message)s",
++      "datefmt": "%Y-%m-%d %H:%M:%S"
++    }
++  },
++  "handlers": {
++    "console": {
++      "class": "logging.StreamHandler",
++      "formatter": "standard",
++      "level": "INFO",
++      "stream": "ext://sys.stdout"
++    }
++  },
++  "root": {
++    "handlers": [
++      "console"
++    ],
++    "level": "INFO"
++  }
++}
+diff --git a/configs/qwen3_14b_pobject_characterize.yaml b/configs/qwen3_14b_pobject_characterize.yaml
+new file mode 100644
+index 0000000..d1d764c
+--- /dev/null
++++ b/configs/qwen3_14b_pobject_characterize.yaml
+@@ -0,0 +1,20 @@
++global:
++  model: "qwen3-14b"
++  host: 127.0.0.1
++  port: 8010
++  temperature: 0.0
++  samples: 10
++  shuffle: false
++  save_trace: true
++  trace_path: "./results_pobject_characterize_qwen3_14b/trace.json"
++
++agents:
++  lats_hotpotqa:
++    type: "lats"
++    workload: "hotpotqa"
++    fewshot: 1
++    iteration_limit: 20
++    max_depth: 7
++    n_generate_sample: 5
++    n_evaluate_sample: 1
++    sampling_temperature: 1.0
+diff --git a/configs/qwen3_14b_pobject_cross_workload.yaml b/configs/qwen3_14b_pobject_cross_workload.yaml
+new file mode 100644
+index 0000000..f18ce19
+--- /dev/null
++++ b/configs/qwen3_14b_pobject_cross_workload.yaml
+@@ -0,0 +1,51 @@
++global:
++  model: "qwen3-14b"
++  host: 127.0.0.1
++  port: 8010
++  temperature: 0.0
++  samples: 1
++  shuffle: false
++  save_trace: true
++  trace_path: "./results_pobject_cross_qwen3_14b/trace.json"
++  webshop_url: "http://localhost:3000"
++
++agents:
++  lats_hotpotqa:
++    type: "lats"
++    workload: "hotpotqa"
++    fewshot: 1
++    iteration_limit: 20
++    max_depth: 7
++    n_generate_sample: 5
++    n_evaluate_sample: 1
++    sampling_temperature: 1.0
++
++  lats_math:
++    type: "lats"
++    workload: "math"
++    fewshot: 1
++    iteration_limit: 20
++    max_depth: 7
++    n_generate_sample: 5
++    n_evaluate_sample: 1
++    sampling_temperature: 1.0
++
++  lats_humaneval:
++    type: "lats"
++    workload: "humaneval"
++    fewshot: 1
++    iteration_limit: 20
++    max_depth: 8
++    n_generate_sample: 5
++    n_evaluate_sample: 1
++    sampling_temperature: 1.0
++
++  lats_webshop:
++    type: "lats"
++    workload: "webshop"
++    fewshot: 1
++    iteration_limit: 20
++    max_depth: 15
++    n_generate_sample: 5
++    n_evaluate_sample: 1
++    sampling_temperature: 1.0
+diff --git a/configs/qwen3_14b_pobject_pair.yaml b/configs/qwen3_14b_pobject_pair.yaml
+new file mode 100644
+index 0000000..7bf72b4
+--- /dev/null
++++ b/configs/qwen3_14b_pobject_pair.yaml
+@@ -0,0 +1,41 @@
++global:
++  model: "qwen3-14b"
++  host: 127.0.0.1
++  port: 8010
++  temperature: 0.0
++  samples: 1
++  shuffle: false
++  save_trace: true
++  trace_path: "./results_pobject_pair_qwen3_14b/trace.json"
++
++agents:
++  react_hotpotqa:
++    type: "react"
++    workload: "hotpotqa"
++    iteration_limit: 30
++    fewshot: 5
++
++  reflexion_hotpotqa:
++    type: "reflexion"
++    workload: "hotpotqa"
++    fewshot: 2
++    context_limit: 2000
++    iteration_limit: 10
++    reflection_limit: 3
++
++  lats_hotpotqa:
++    type: "lats"
++    workload: "hotpotqa"
++    fewshot: 1
++    iteration_limit: 20
++    max_depth: 7
++    n_generate_sample: 5
++    n_evaluate_sample: 1
++    sampling_temperature: 1.0
++
++  llmcompiler_hotpotqa:
++    type: "llmcompiler"
++    workload: "hotpotqa"
++    fewshot: 3
++    max_replan: 20
++    max_chat_history: 10
+diff --git a/configs/qwen3_8b_full_agentbench_probe.yaml b/configs/qwen3_8b_full_agentbench_probe.yaml
+new file mode 100644
+index 0000000..0887fcc
+--- /dev/null
++++ b/configs/qwen3_8b_full_agentbench_probe.yaml
+@@ -0,0 +1,121 @@
++global:
++  model: "qwen3-8b"
++  host: 127.0.0.1
++  port: 8010
++  temperature: 0.0
++  samples: 1
++  shuffle: false
++  save_trace: true
++  trace_path: "./results_via_agentbench_v3/full_agentbench_trace.json"
++  webshop_url: "http://localhost:3000"
++
++agents:
++  react_hotpotqa:
++    type: "react"
++    workload: "hotpotqa"
++    iteration_limit: 30
++    fewshot: 5
++
++  reflexion_hotpotqa:
++    type: "reflexion"
++    workload: "hotpotqa"
++    fewshot: 2
++    context_limit: 2000
++    iteration_limit: 10
++    reflection_limit: 3
++
++  lats_hotpotqa:
++    type: "lats"
++    workload: "hotpotqa"
++    fewshot: 1
++    iteration_limit: 20
++    max_depth: 7
++    n_generate_sample: 5
++    n_evaluate_sample: 1
++    sampling_temperature: 1.0
++
++  llmcompiler_hotpotqa:
++    type: "llmcompiler"
++    workload: "hotpotqa"
++    fewshot: 3
++    max_replan: 20
++    max_chat_history: 10
++
++  react_webshop:
++    type: "react"
++    workload: "webshop"
++    iteration_limit: 30
++    fewshot: 5
++
++  reflexion_webshop:
++    type: "reflexion"
++    workload: "webshop"
++    fewshot: 2
++    context_limit: 2000
++    iteration_limit: 10
++    reflection_limit: 3
++
++  lats_webshop:
++    type: "lats"
++    workload: "webshop"
++    fewshot: 1
++    iteration_limit: 20
++    max_depth: 15
++    n_generate_sample: 5
++    n_evaluate_sample: 1
++    sampling_temperature: 1.0
++
++  llmcompiler_webshop:
++    type: "llmcompiler"
++    workload: "webshop"
++    fewshot: 3
++    max_replan: 20
++    max_chat_history: 10
++
++  react_math:
++    type: "react"
++    workload: "math"
++    iteration_limit: 30
++    fewshot: 2
++
++  reflexion_math:
++    type: "reflexion"
++    workload: "math"
++    fewshot: 2
++    context_limit: 2000
++    iteration_limit: 10
++    reflection_limit: 3
++
++  lats_math:
++    type: "lats"
++    workload: "math"
++    fewshot: 1
++    iteration_limit: 20
++    max_depth: 7
++    n_generate_sample: 5
++    n_evaluate_sample: 1
++    sampling_temperature: 1.0
++
++  react_humaneval:
++    type: "react"
++    workload: "humaneval"
++    iteration_limit: 30
++    fewshot: 1
++
++  reflexion_humaneval:
++    type: "reflexion"
++    workload: "humaneval"
++    fewshot: 1
++    context_limit: 2000
++    iteration_limit: 10
++    reflection_limit: 3
++
++  lats_humaneval:
++    type: "lats"
++    workload: "humaneval"
++    fewshot: 1
++    iteration_limit: 20
++    max_depth: 8
++    n_generate_sample: 5
++    n_evaluate_sample: 1
++    sampling_temperature: 1.0
+diff --git a/configs/qwen3_8b_hotpot_smoke.yaml b/configs/qwen3_8b_hotpot_smoke.yaml
+new file mode 100644
+index 0000000..39d7bb8
+--- /dev/null
++++ b/configs/qwen3_8b_hotpot_smoke.yaml
+@@ -0,0 +1,42 @@
++global:
++  model: "qwen3-8b"
++  host: 127.0.0.1
++  port: 8010
++  temperature: 0.0
++  samples: 1
++  shuffle: false
++  save_trace: true
++  trace_path: "./results_via_agentbench_v2/trace_smoke.json"
++  webshop_url: "http://localhost:3000"
++
++agents:
++  react_hotpot:
++    type: "react"
++    workload: "hotpotqa"
++    iteration_limit: 30
++    fewshot: 5
++
++  llmcompiler_hotpot:
++    type: "llmcompiler"
++    workload: "hotpotqa"
++    fewshot: 3
++    max_replan: 20
++    max_chat_history: 10
++
++  reflexion_hotpot:
++    type: "reflexion"
++    workload: "hotpotqa"
++    fewshot: 2
++    context_limit: 2000
++    iteration_limit: 10
++    reflection_limit: 3
++
++  lats_hotpot:
++    type: "lats"
++    workload: "hotpotqa"
++    fewshot: 1
++    iteration_limit: 20
++    max_depth: 7
++    n_generate_sample: 5
++    n_evaluate_sample: 1
++    sampling_temperature: 1.0
+diff --git a/configs/qwen3_8b_pobject_pair.yaml b/configs/qwen3_8b_pobject_pair.yaml
+new file mode 100644
+index 0000000..b66c194
+--- /dev/null
++++ b/configs/qwen3_8b_pobject_pair.yaml
+@@ -0,0 +1,44 @@
++global:
++  model: "qwen3-8b"
++  host: 127.0.0.1
++  port: 8010
++  temperature: 0.0
++  samples: 1
++  shuffle: false
++  save_trace: true
++  trace_path: "./results_pobject_pair/trace.json"
++
++agents:
++  react_hotpotqa:
++    type: "react"
++    workload: "hotpotqa"
++    iteration_limit: 30
++    fewshot: 5
++
++  lats_hotpotqa:
++    type: "lats"
++    workload: "hotpotqa"
++    fewshot: 1
++    iteration_limit: 20
++    max_depth: 7
++    n_generate_sample: 5
++    n_evaluate_sample: 1
++    sampling_temperature: 0.0
++
++  lats_math:
++    type: "lats"
++    workload: "math"
++    fewshot: 1
++    iteration_limit: 20
++    max_depth: 7
++    n_generate_sample: 5
++    n_evaluate_sample: 1
++    sampling_temperature: 0.0
++
++  reflexion_humaneval:
++    type: "reflexion"
++    workload: "humaneval"
++    fewshot: 1
++    context_limit: 2000
++    iteration_limit: 10
++    reflection_limit: 3
+diff --git a/scripts/canonical_prefix_runtime.py b/scripts/canonical_prefix_runtime.py
+new file mode 100644
+index 0000000..8821871
+--- /dev/null
++++ b/scripts/canonical_prefix_runtime.py
+@@ -0,0 +1,267 @@
++#!/usr/bin/env python3
++"""Runtime-native stable object slots for paired AgentBench experiments."""
++
++from __future__ import annotations
++
++import hashlib
++import threading
++from dataclasses import dataclass
++from typing import Any
++
++from trace_utils import flatten_text
++
++
++REFERENCE_CONTRACT = (
++    "Reusable context objects use stable markers such as [O0]. A marker in the "
++    "chronological transcript means the exact object listed under that marker "
++    "in Reusable context. Interpret it at the marker's transcript position."
++)
++PRIORITY_KEYS = ("obs", "observation", "output", "content", "result", "text")
++TOOL_RESULT_ROLES = {"tool", "toolmessage", "function", "functionmessage"}
++TOOL_RESULT_MARKERS = (
++    "observation:",
++    "tool result:",
++    "tool response:",
++    "<tool_response>",
++    "<observation>",
++)
++
++
++def content_digest(text: str) -> str:
++    return hashlib.blake2b(text.encode("utf-8", errors="replace"), digest_size=16).hexdigest()
++
++
++def tool_output_candidates(value: Any) -> list[tuple[str, str]]:
++    """Return exact text fragments that a tool result may place in a later prompt."""
++
++    candidates: list[tuple[str, str]] = []
++
++    def add(path: str, item: Any) -> None:
++        if isinstance(item, str):
++            text = item.strip()
++            if text:
++                candidates.append((path, text))
++        elif isinstance(item, bytes):
++            text = item.decode("utf-8", errors="replace").strip()
++            if text:
++                candidates.append((path, text))
++
++    if isinstance(value, (str, bytes)):
++        add("output", value)
++    elif isinstance(value, dict):
++        for key in PRIORITY_KEYS:
++            if key in value:
++                add(key, value[key])
++    else:
++        for key in PRIORITY_KEYS:
++            if hasattr(value, key):
++                add(key, getattr(value, key))
++
++    flattened = flatten_text(value).strip()
++    if flattened:
++        candidates.append(("flattened", flattened))
++
++    unique: list[tuple[str, str]] = []
++    seen: set[str] = set()
++    for path, text in candidates:
++        if text not in seen:
++            unique.append((path, text))
++            seen.add(text)
++    return unique
++
++
++def message_role(message: Any) -> str:
++    if isinstance(message, dict):
++        return str(message.get("role", message.get("type", "user"))).lower()
++    if isinstance(message, tuple) and len(message) == 2:
++        return str(message[0]).lower()
++    return str(getattr(message, "type", type(message).__name__)).lower()
++
++
++def message_content(message: Any) -> str | None:
++    if isinstance(message, dict):
++        content = message.get("content", "")
++    elif isinstance(message, tuple) and len(message) == 2:
++        content = message[1]
++    else:
++        content = getattr(message, "content", None)
++    return content if isinstance(content, str) else None
++
++
++def replace_content(message: Any, content: str) -> Any:
++    if isinstance(message, dict):
++        output = dict(message)
++        output["content"] = content
++        return output
++    if isinstance(message, tuple) and len(message) == 2:
++        return (message[0], content)
++    if hasattr(message, "model_copy"):
++        return message.model_copy(update={"content": content})
++    if hasattr(message, "copy"):
++        return message.copy(update={"content": content})
++    raise TypeError(f"unsupported message type: {type(message).__name__}")
++
++
++def make_system_message(messages: list[Any], content: str) -> Any:
++    if messages and isinstance(messages[0], tuple):
++        return ("system", content)
++    if messages and isinstance(messages[0], dict):
++        return {"role": "system", "content": content}
++    from langchain_core.messages import SystemMessage
++
++    return SystemMessage(content=content)
++
++
++def replaceable_spans(message: Any, text: str) -> list[tuple[int, int]]:
++    """Locate exact tool-result text without touching prompts or model reasoning."""
++
++    content = message_content(message)
++    if not content or not text:
++        return []
++    role = message_role(message)
++    marker_ends: list[int] = []
++    if role in TOOL_RESULT_ROLES:
++        marker_ends.append(0)
++    lower = content.lower()
++    for marker in TOOL_RESULT_MARKERS:
++        start = 0
++        while True:
++            index = lower.find(marker, start)
++            if index < 0:
++                break
++            marker_ends.append(index + len(marker))
++            start = index + len(marker)
++    if not marker_ends:
++        return []
++
++    spans: list[tuple[int, int]] = []
++    start = 0
++    while True:
++        index = content.find(text, start)
++        if index < 0:
++            break
++        if any(marker_end <= index for marker_end in marker_ends):
++            spans.append((index, index + len(text)))
++        start = index + len(text)
++    return spans
++
++
++def replace_spans(content: str, spans: list[tuple[int, int]], replacement: str) -> str:
++    for start, end in reversed(spans):
++        content = f"{content[:start]}{replacement}{content[end:]}"
++    return content
++
++
++@dataclass
++class TransformResult:
++    value: Any
++    metadata: dict[str, Any]
++
++
++class CanonicalPrefixRuntime:
++    def __init__(self, mode: str) -> None:
++        if mode not in {"off", "control", "canonical"}:
++            raise ValueError(f"unsupported canonical-prefix mode: {mode}")
++        self.mode = mode
++        self._slot_by_digest: dict[str, int] = {}
++        self._lock = threading.Lock()
++
++    def _fallback(self, value: Any, reason: str) -> TransformResult:
++        return TransformResult(
++            value,
++            {
++                "canonical_prefix_mode": self.mode,
++                "canonical_prefix_applied": 0,
++                "canonical_prefix_active_objects": 0,
++                "canonical_prefix_replacements": 0,
++                "canonical_prefix_added_chars": 0,
++                "canonical_prefix_fallback": reason,
++                "canonical_prefix_slots": [],
++            },
++        )
++
++    def transform(self, value: Any, registry: dict[str, dict[str, Any]]) -> TransformResult:
++        if self.mode == "off":
++            return self._fallback(value, "mode_off")
++        if not isinstance(value, (list, tuple)):
++            return self._fallback(value, "input_not_message_sequence")
++
++        original_is_tuple = isinstance(value, tuple)
++        messages = list(value)
++        if not messages or any(message_content(message) is None for message in messages):
++            return self._fallback(value, "non_text_message_content")
++
++        active: list[tuple[str, dict[str, Any], tuple[int, int]]] = []
++        for digest, entry in registry.items():
++            text = str(entry.get("text") or "")
++            positions = [
++                (index, spans[0][0])
++                for index, message in enumerate(messages)
++                if (spans := replaceable_spans(message, text))
++            ]
++            if positions:
++                active.append((digest, entry, min(positions)))
++
++        with self._lock:
++            for digest, _entry, _position in sorted(active, key=lambda item: item[2]):
++                if digest not in self._slot_by_digest:
++                    self._slot_by_digest[digest] = len(self._slot_by_digest)
++            active.sort(key=lambda item: self._slot_by_digest[item[0]])
++            slots = [
++                (self._slot_by_digest[digest], digest, entry)
++                for digest, entry, _position in active
++            ]
++
++        transformed = list(messages)
++        replacements = 0
++        if self.mode == "canonical":
++            # Replace longer objects first so a short substring cannot consume a larger object.
++            replacement_order = sorted(slots, key=lambda item: len(str(item[2]["text"])), reverse=True)
++            for index, message in enumerate(transformed):
++                content = message_content(message) or ""
++                updated = content
++                for slot, _digest, entry in replacement_order:
++                    text = str(entry["text"])
++                    spans = replaceable_spans(replace_content(message, updated), text)
++                    if spans:
++                        updated = replace_spans(updated, spans, f"[O{slot}]")
++                        replacements += len(spans)
++                if updated != content:
++                    transformed[index] = replace_content(message, updated)
++
++        system_index = next(
++            (index for index, message in enumerate(transformed) if message_role(message) in {"system", "systemmessage"}),
++            None,
++        )
++        contract = REFERENCE_CONTRACT
++        if self.mode == "canonical" and slots:
++            context_lines = ["Reusable context:"]
++            for slot, _digest, entry in slots:
++                context_lines.extend([f"[O{slot}]", str(entry["text"])])
++            contract = f"{contract}\n\n" + "\n".join(context_lines)
++
++        if system_index is None:
++            transformed.insert(0, make_system_message(transformed, contract))
++        else:
++            system = transformed[system_index]
++            original_content = message_content(system) or ""
++            transformed[system_index] = replace_content(system, f"{original_content}\n\n{contract}")
++
++        original_chars = sum(len(message_content(message) or "") for message in messages)
++        transformed_chars = sum(len(message_content(message) or "") for message in transformed)
++        output: Any = tuple(transformed) if original_is_tuple else transformed
++        return TransformResult(
++            output,
++            {
++                "canonical_prefix_mode": self.mode,
++                "canonical_prefix_applied": int(self.mode == "canonical" and bool(slots)),
++                "canonical_prefix_active_objects": len(slots),
++                "canonical_prefix_replacements": replacements,
++                "canonical_prefix_added_chars": transformed_chars - original_chars,
++                "canonical_prefix_fallback": "",
++                "canonical_prefix_slots": [
++                    {"slot": slot, "content_digest": digest, "source": entry.get("source", "")}
++                    for slot, digest, entry in slots
++                ],
++            },
++        )
+diff --git a/scripts/cot_probe.py b/scripts/cot_probe.py
+new file mode 100755
+index 0000000..95c13c5
+--- /dev/null
++++ b/scripts/cot_probe.py
+@@ -0,0 +1,186 @@
++#!/usr/bin/env python3
++"""Run a direct no-tool CoT baseline on one AgentBench workload."""
++
++from __future__ import annotations
++
++import argparse
++import csv
++import json
++import os
++import sys
++import time
++from pathlib import Path
++from typing import Any
++
++import yaml
++
++from trace_utils import EventBuilder, object_summary, openai_messages, usage_details
++
++REPO_ROOT = Path(__file__).resolve().parents[1]
++if str(REPO_ROOT) not in sys.path:
++    sys.path.insert(0, str(REPO_ROOT))
++
++
++def _first_query(workload: str, webshop_url: str) -> str:
++    from src.utils import load_dataset
++
++    dataset = load_dataset(workload, shuffle=False)
++    if workload == "hotpotqa":
++        return str(dataset[0]["question"])
++    if workload == "math":
++        return str(dataset[0]["problem"])
++    if workload == "humaneval":
++        return str(dataset[0]["prompt"])
++    if workload == "webshop":
++        from src.tools.webshop_tools.webshop_tools import ResetTool, set_webshop_url
++
++        set_webshop_url(webshop_url)
++        reset = ResetTool()
++        return str(reset._run(session_id=dataset[0]))
++    raise ValueError(f"unsupported workload: {workload}")
++
++
++def _write_row(args: argparse.Namespace, row: dict[str, Any]) -> None:
++    out = Path(args.output_csv)
++    out.parent.mkdir(parents=True, exist_ok=True)
++    exists = out.exists()
++    fieldnames = list(row.keys())
++    if exists:
++        with out.open(newline="", encoding="utf-8") as existing:
++            fieldnames = next(csv.reader(existing), fieldnames)
++    with out.open("a", newline="", encoding="utf-8") as f:
++        writer = csv.DictWriter(f, fieldnames=fieldnames, extrasaction="ignore")
++        if not exists:
++            writer.writeheader()
++        writer.writerow(row)
++
++
++def _write_event(output_csv: str, event: dict[str, Any]) -> None:
++    events_path = Path(output_csv).with_suffix(".events.jsonl")
++    events_path.parent.mkdir(parents=True, exist_ok=True)
++    with events_path.open("a", encoding="utf-8") as f:
++        f.write(json.dumps(event, ensure_ascii=False) + "\n")
++
++
++def main() -> int:
++    parser = argparse.ArgumentParser()
++    parser.add_argument("--workload", required=True)
++    parser.add_argument("--config", required=True)
++    parser.add_argument("--output-csv", required=True)
++    parser.add_argument("--agent-key", default="")
++    parser.add_argument("--backend-label", default="B1_vLLM")
++    parser.add_argument("--model-label", default="")
++    parser.add_argument("--samples-label", default="")
++    parser.add_argument("--p-object-mode", choices=["off", "observe", "memoize"], default="off")
++    parser.add_argument("--replay-output", default="")
++    args = parser.parse_args()
++
++    os.environ.setdefault("OPENAI_API_KEY", "EMPTY")
++    os.environ.setdefault("LANGSMITH_TRACING", "false")
++
++    with open(args.config, "r", encoding="utf-8") as f:
++        cfg = yaml.safe_load(f)
++    global_cfg = cfg["global"]
++    host_url = f"http://{global_cfg['host']}:{global_cfg['port']}/v1"
++
++    from langchain_openai import ChatOpenAI
++
++    llm = ChatOpenAI(
++        model=global_cfg["model"],
++        base_url=host_url,
++        stream_usage=True,
++        temperature=float(global_cfg.get("temperature", 0.0)),
++        max_tokens=512,
++    )
++
++    start_total = time.perf_counter()
++    status = "ok"
++    error = ""
++    prompt_tokens = 0
++    completion_tokens = 0
++    cached_prompt_tokens = 0
++    llm_time_s = 0.0
++    agent_key = args.agent_key or f"cot_{args.workload}"
++    trace = EventBuilder(agent_key, args.backend_label)
++    try:
++        query = _first_query(args.workload, str(global_cfg.get("webshop_url", "http://localhost:3000")))
++        prompt = (
++            "Solve the task directly. Think step by step, then give the final answer clearly.\n\n"
++            f"Task:\n{query}"
++        )
++        start_llm = time.perf_counter()
++        invoke_kwargs = (
++            {"extra_body": {"agent_id": agent_key}}
++            if args.backend_label == "B3_KVFlow"
++            else {}
++        )
++        response = llm.invoke(prompt, **invoke_kwargs)
++        llm_time_s = time.perf_counter() - start_llm
++        prompt_tokens, completion_tokens, cached_prompt_tokens = usage_details(response)
++        event = trace.event(
++            "llm",
++            "invoke",
++            llm_time_s,
++            usage_prompt_tokens=prompt_tokens,
++            usage_completion_tokens=completion_tokens,
++            usage_cached_prompt_tokens=cached_prompt_tokens,
++            **object_summary(prompt, "prompt"),
++            **object_summary(response, "response"),
++        )
++        _write_event(args.output_csv, event)
++        if args.replay_output:
++            replay_path = Path(args.replay_output)
++            replay_path.parent.mkdir(parents=True, exist_ok=True)
++            replay_row = {
++                "schema_version": "agentbench_frozen_request_v1",
++                "backend": args.backend_label,
++                "agent_key": agent_key,
++                "event_id": event["event_id"],
++                "start_offset_s": event["start_offset_s"],
++                "end_offset_s": event["end_offset_s"],
++                "call_site": "cot_probe",
++                "messages": openai_messages(prompt),
++                "request_params": {
++                    "temperature": float(global_cfg.get("temperature", 0.0)),
++                    "max_tokens": 512,
++                },
++                "observed_response_token_est": event["response_token_est"],
++            }
++            with replay_path.open("a", encoding="utf-8") as f:
++                f.write(json.dumps(replay_row, ensure_ascii=False) + "\n")
++    except Exception as exc:
++        status = "error"
++        error = f"{type(exc).__name__}: {exc}"
++
++    row = {
++        "agent_key": agent_key,
++        "backend": args.backend_label,
++        "config": args.config,
++        "model": args.model_label,
++        "samples": args.samples_label,
++        "status": status,
++        "elapsed_s": time.perf_counter() - start_total,
++        "llm_calls": 1 if status == "ok" else 0,
++        "llm_stream_calls": 0,
++        "llm_invoke_calls": 1 if status == "ok" else 0,
++        "llm_async_calls": 0,
++        "tool_calls_all": 0,
++        "external_tool_calls": 0,
++        "finish_or_reset_tool_calls": 0,
++        "llm_time_s": llm_time_s,
++        "tool_time_s": 0.0,
++        "prompt_tokens": prompt_tokens,
++        "completion_tokens": completion_tokens,
++        "cached_prompt_tokens": cached_prompt_tokens,
++        "p_object_mode": args.p_object_mode,
++        "p_object_eligible_calls": 0,
++        "p_object_hits": 0,
++        "p_object_lookup_ms": 0.0,
++        "error": error,
++    }
++    _write_row(args, row)
++    return 0 if status == "ok" else 1
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/scripts/p_object_runtime.py b/scripts/p_object_runtime.py
+new file mode 100644
+index 0000000..613dfdb
+--- /dev/null
++++ b/scripts/p_object_runtime.py
+@@ -0,0 +1,226 @@
++#!/usr/bin/env python3
++"""Native software object-directory helper for exact, safe tool memoization."""
++
++from __future__ import annotations
++
++import hashlib
++import os
++import sys
++import threading
++import time
++from dataclasses import dataclass
++from pathlib import Path
++from typing import Any
++
++import torch
++
++from trace_utils import stable_serialize
++
++ROOT = Path(__file__).resolve().parents[4]
++if str(ROOT) not in sys.path:
++    sys.path.insert(0, str(ROOT))
++
++from tools.run_sw_exact_runtime_extension_bench import load_extension
++
++SAFE_TOOLS = {
++    "hotpotqa": {"docstore_search", "llmcompiler_docstore_search"},
++    "math": {"simplecalc", "wolframalpha"},
++    "humaneval": {"execute", "execute_internal_tests", "evaluate_final_solution"},
++    "webshop": set(),
++}
++RUNTIME_ONLY_KWARGS = {
++    "callbacks",
++    "callback_manager",
++    "config",
++    "metadata",
++    "run_id",
++    "run_manager",
++    "run_name",
++    "tags",
++    "tool_call_id",
++    "verbose",
++}
++
++
++def semantic_tool_input(args: tuple[Any, ...], kwargs: dict[str, Any]) -> Any:
++    """Remove LangChain execution metadata from a deterministic tool key."""
++
++    semantic_kwargs = {
++        key: value for key, value in kwargs.items() if key not in RUNTIME_ONLY_KWARGS
++    }
++    if len(args) == 1 and not semantic_kwargs:
++        return args[0]
++    return {"args": list(args), "kwargs": semantic_kwargs}
++
++
++def signed_u64(value: int) -> int:
++    return value if value < (1 << 63) else value - (1 << 64)
++
++
++@dataclass
++class Lookup:
++    eligible: bool
++    hit: bool
++    digest: str
++    key: str
++    lookup_ns: float
++    output: Any = None
++    pending_match: bool = False
++    reused: bool = False
++    wait_ns: float = 0.0
++    _pending_event: threading.Event | None = None
++
++    def metadata(self) -> dict[str, Any]:
++        return {
++            "p_object_eligible": self.eligible,
++            "p_object_hit": self.hit,
++            "p_object_pending_match": self.pending_match,
++            "p_object_reused": self.reused,
++            "p_object_digest": self.digest,
++            "p_object_lookup_ns": self.lookup_ns,
++            "p_object_wait_ns": self.wait_ns,
++            "p_object_runtime": "blake2b128_plus_native_cxx_directory",
++        }
++
++
++class PObjectRuntime:
++    def __init__(self, mode: str, capacity: int = 65536) -> None:
++        if mode not in {"observe", "memoize"}:
++            raise ValueError(f"unsupported P-Object mode: {mode}")
++        self.mode = mode
++        self.extension = load_extension(verbose=False)
++        self.directory = self.extension.ExactRuntimeState(capacity)
++        self.outputs: dict[str, Any] = {}
++        self.pending: dict[str, threading.Event] = {}
++        self.sequence = 0
++        self._lock = threading.Lock()
++
++    def lookup(
++        self,
++        task: str,
++        tool_name: str,
++        input_obj: Any,
++        state_epoch: Any = "immutable",
++    ) -> Lookup:
++        normalized_task = task.lower()
++        normalized_tool = tool_name.lower()
++        if normalized_tool not in SAFE_TOOLS.get(normalized_task, set()):
++            return Lookup(False, False, "", "", 0.0)
++
++        key_text = stable_serialize(
++            {
++                "task": normalized_task,
++                "tool": normalized_tool,
++                "input": input_obj,
++                "state_epoch": state_epoch,
++            }
++        )
++        digest_bytes = hashlib.blake2b(
++            key_text.encode("utf-8", errors="replace"), digest_size=16
++        ).digest()
++        lo = signed_u64(int.from_bytes(digest_bytes[:8], "little"))
++        hi = signed_u64(int.from_bytes(digest_bytes[8:], "little"))
++        start_ns = time.perf_counter_ns()
++        with self._lock:
++            self.sequence += 1
++            if hasattr(self.directory, "process_one"):
++                native_hit, _slot, _entries = self.directory.process_one(
++                    lo, hi, self.sequence, False, False
++                )
++            else:
++                result = self.directory.process(
++                    torch.tensor([lo], dtype=torch.int64),
++                    torch.tensor([hi], dtype=torch.int64),
++                    torch.tensor([self.sequence], dtype=torch.int64),
++                    False,
++                    False,
++                )
++                native_hit = int(result["hits"]) == 1
++            digest = digest_bytes.hex()
++            hit = native_hit and key_text in self.outputs
++            pending_event = self.pending.get(key_text)
++            pending_match = native_hit and not hit and pending_event is not None
++            if not hit and pending_event is None:
++                pending_event = threading.Event()
++                self.pending[key_text] = pending_event
++            output = self.outputs.get(key_text) if hit and self.mode == "memoize" else None
++        lookup_ns = float(time.perf_counter_ns() - start_ns)
++        return Lookup(
++            eligible=True,
++            hit=hit,
++            digest=digest,
++            key=key_text,
++            lookup_ns=lookup_ns,
++            output=output,
++            pending_match=pending_match,
++            reused=hit and self.mode == "memoize",
++            _pending_event=pending_event,
++        )
++
++    def commit(self, lookup: Lookup, output: Any) -> None:
++        if not lookup.eligible or lookup.hit:
++            return
++        with self._lock:
++            self.outputs[lookup.key] = output
++            pending_event = self.pending.pop(lookup.key, None)
++            if pending_event is not None:
++                pending_event.set()
++
++    def wait(self, lookup: Lookup, timeout: float = 300.0) -> bool:
++        """Wait for an identical in-flight call and attach its completed output.
++
++        2026-07-15: bounded with a timeout (was unconditional event.wait()).
++        A LATS math run (lats_math, P-Object memoize) was observed hanging for
++        the full external timeout(3600s) with gpu_net_j~0 — consistent with a
++        tool call (e.g. WolframAlpha, which has no timeout anywhere in its own
++        client library and an unconfigured API key in this environment) never
++        returning. Because the owner of that lookup never reaches commit()/
++        abort(), any follower calling wait() on the same key was blocking
++        forever too, turning one slow/stuck call into a whole-process hang.
++        On timeout this returns False, which callers already treat exactly
++        like "no reusable output" — they fall through and execute the tool
++        themselves (see agentbench_probe.py's run/arun/task_call wrappers),
++        so this doesn't change behavior on the fast path, only bounds the
++        worst case.
++
++        2026-07-17: the bounded wait is not enough on lats_math. LATS runs its
++        per-sample tool calls in a fixed thread pool via asyncio.to_thread, and
++        the math action nests two memoized tools (the LATS runner tool wraps the
++        wolframalpha/simplecalc tool). A py-spy/faulthandler dump of the hang
++        shows ALL pool workers parked here in event.wait() as followers, so no
++        worker is left free to run the owner whose commit would release them.
++        The 300s timeout then fires per follower per tree expand, which stacks
++        past the 3600s cap. This is the same coalescing hazard the T0 response
++        proxy avoids by never merging concurrent calls. When
++        P_OBJECT_NO_SINGLEFLIGHT is set we skip the concurrent wait entirely:
++        followers recompute (cheap for these deterministic/fast-failing tools)
++        and the sequential committed-hit cache (lookup.hit) still supplies the
++        reuse. The default keeps the prior behavior so frozen cells are
++        unchanged.
++        """
++
++        if os.environ.get("P_OBJECT_NO_SINGLEFLIGHT"):
++            return False
++        if not lookup.pending_match or lookup._pending_event is None:
++            return False
++        start_ns = time.perf_counter_ns()
++        completed = lookup._pending_event.wait(timeout=timeout)
++        lookup.wait_ns += float(time.perf_counter_ns() - start_ns)
++        if not completed:
++            return False
++        with self._lock:
++            if lookup.key not in self.outputs:
++                return False
++            lookup.output = self.outputs[lookup.key]
++            lookup.reused = True
++            return True
++
++    def abort(self, lookup: Lookup) -> None:
++        """Release in-flight followers when the owner tool call fails."""
++
++        if not lookup.eligible or lookup.hit:
++            return
++        with self._lock:
++            pending_event = self.pending.pop(lookup.key, None)
++            if pending_event is not None:
++                pending_event.set()
+diff --git a/scripts/run_canonical_prefix_v4_pair.sh b/scripts/run_canonical_prefix_v4_pair.sh
+new file mode 100755
+index 0000000..d575b90
+--- /dev/null
++++ b/scripts/run_canonical_prefix_v4_pair.sh
+@@ -0,0 +1,93 @@
++#!/bin/bash
++set -u
++
++ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
++cd "$ROOT" || exit 1
++
++PY="${PY:-$ROOT/.venv/bin/python}"
++CONFIG="${CONFIG:-configs/qwen3_8b_full_agentbench_probe.yaml}"
++OUT_DIR="${OUT_DIR:-results_canonical_prefix_v4}"
++BASE_URL="${BASE_URL:-http://127.0.0.1:8010}"
++AGENTS_TEXT="${AGENTS:-react_hotpotqa reflexion_hotpotqa lats_hotpotqa llmcompiler_hotpotqa}"
++REPEATS="${REPEATS:-3}"
++DRY_RUN="${DRY_RUN:-0}"
++EXPERIMENT_LABEL="${EXPERIMENT_LABEL:-canonical_v4}"
++
++mkdir -p "$OUT_DIR"
++
++flush_cache() {
++  if [[ "$DRY_RUN" == "1" ]]; then
++    echo "DRY RUN: curl -X POST $BASE_URL/flush_cache"
++    return
++  fi
++  for _attempt in $(seq 1 120); do
++    if curl -fsS -X POST "$BASE_URL/flush_cache" >/dev/null 2>&1; then
++      return
++    fi
++    sleep 1
++  done
++  echo "failed to flush server cache" >&2
++  return 1
++}
++
++snapshot_metrics() {
++  local mode="$1"
++  local agent="$2"
++  local phase="$3"
++  local output="$OUT_DIR/$mode/metrics/${agent}_${phase}.prom"
++  if [[ "$DRY_RUN" == "1" ]]; then
++    echo "DRY RUN: curl $BASE_URL/metrics > $output"
++    return
++  fi
++  curl -fsS "$BASE_URL/metrics" >"$output"
++}
++
++run_agent() {
++  local mode="$1"
++  local agent="$2"
++  local mode_dir="$OUT_DIR/$mode"
++  local output_csv="$mode_dir/results.csv"
++  mkdir -p "$mode_dir/logs" "$mode_dir/metrics"
++  flush_cache || return 1
++  snapshot_metrics "$mode" "${agent}_run${run}" before || return 1
++  echo "[$EXPERIMENT_LABEL][$mode] running $agent"
++  local cmd=(
++    timeout 900 "$PY" scripts/agentbench_probe.py
++    --agent "$agent"
++    --config "$CONFIG"
++    --output-csv "$output_csv"
++    --backend-label "${EXPERIMENT_LABEL}_$mode"
++    --model-label qwen3-8b
++    --samples-label n1
++    --experiment-run "$run"
++    --p-object-mode off
++    --canonical-prefix-mode "$mode"
++  )
++  if [[ "$DRY_RUN" == "1" ]]; then
++    printf 'DRY RUN:'
++    printf ' %q' "${cmd[@]}"
++    printf ' > %q 2>&1\n' "$mode_dir/logs/${agent}_run${run}.log"
++    snapshot_metrics "$mode" "${agent}_run${run}" after
++    return
++  fi
++  "${cmd[@]}" >"$mode_dir/logs/${agent}_run${run}.log" 2>&1
++  local status=$?
++  snapshot_metrics "$mode" "${agent}_run${run}" after || true
++  if [[ $status -ne 0 ]]; then
++    echo "agent=$agent mode=$mode exit=$status" >&2
++  fi
++  return 0
++}
++
++for mode in control canonical; do
++  rm -f "$OUT_DIR/$mode/results.csv" "$OUT_DIR/$mode/results.events.jsonl"
++  rm -f "$OUT_DIR/$mode/metrics/"*.prom "$OUT_DIR/$mode/logs/"*.log 2>/dev/null || true
++done
++
++for run in $(seq 1 "$REPEATS"); do
++  for mode in control canonical; do
++    for agent in $AGENTS_TEXT; do
++      run_agent "$mode" "$agent" "$run" || exit 1
++    done
++  done
++done
+diff --git a/scripts/run_full_agentbench_probe.sh b/scripts/run_full_agentbench_probe.sh
+new file mode 100755
+index 0000000..016a15f
+--- /dev/null
++++ b/scripts/run_full_agentbench_probe.sh
+@@ -0,0 +1,52 @@
++#!/bin/bash
++set -u
++
++ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
++cd "$ROOT" || exit 1
++
++PY="$ROOT/.venv/bin/python"
++CONFIG="configs/qwen3_8b_full_agentbench_probe.yaml"
++OUT="results_via_agentbench_v3/full_agentbench_probe_raw.csv"
++LOG_DIR="results_via_agentbench_v3/logs"
++
++mkdir -p "$LOG_DIR"
++rm -f "$OUT" "${OUT%.csv}.events.jsonl"
++
++run_agent() {
++  local agent="$1"
++  echo "[AgentBench] running $agent"
++  timeout 900 "$PY" scripts/agentbench_probe.py \
++    --agent "$agent" \
++    --config "$CONFIG" \
++    --output-csv "$OUT" \
++    --model-label qwen3-8b \
++    --samples-label n1 \
++    >"$LOG_DIR/${agent}.log" 2>&1 || true
++}
++
++run_cot() {
++  local workload="$1"
++  local key="cot_${workload}"
++  echo "[AgentBench] running $key"
++  timeout 300 "$PY" scripts/cot_probe.py \
++    --workload "$workload" \
++    --agent-key "$key" \
++    --config "$CONFIG" \
++    --output-csv "$OUT" \
++    --model-label qwen3-8b \
++    --samples-label n1 \
++    >"$LOG_DIR/${key}.log" 2>&1 || true
++}
++
++for workload in hotpotqa webshop math humaneval; do
++  run_cot "$workload"
++done
++
++for agent in \
++  react_hotpotqa reflexion_hotpotqa lats_hotpotqa llmcompiler_hotpotqa \
++  react_webshop reflexion_webshop lats_webshop llmcompiler_webshop \
++  react_math reflexion_math lats_math \
++  react_humaneval reflexion_humaneval lats_humaneval
++do
++  run_agent "$agent"
++done
+diff --git a/scripts/run_pobject_characterization.sh b/scripts/run_pobject_characterization.sh
+new file mode 100755
+index 0000000..9c8b4ed
+--- /dev/null
++++ b/scripts/run_pobject_characterization.sh
+@@ -0,0 +1,23 @@
++#!/bin/bash
++set -u
++
++ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
++cd "$ROOT" || exit 1
++
++SAMPLE_STARTS="${SAMPLE_STARTS:-0 1 2 3 4}"
++OUT_PREFIX="${OUT_PREFIX:-results_pobject_b2_14b_lats_characterize_sample}"
++
++for sample_start in $SAMPLE_STARTS; do
++  CONFIG="${CONFIG:-configs/qwen3_14b_pobject_pair.yaml}" \
++  OUT_DIR="${OUT_PREFIX}${sample_start}" \
++  AGENTS="${AGENTS:-lats_hotpotqa}" \
++  MODES=observe \
++  REPEATS=1 \
++  BACKEND_LABEL="${BACKEND_LABEL:-B2_SGLang}" \
++  MODEL_LABEL="${MODEL_LABEL:-qwen3-14b}" \
++  SAMPLES_LABEL=n1 \
++  REQUEST_SEED_BASE="$((1729 + sample_start))" \
++  SAMPLE_START="$sample_start" \
++  DRY_RUN="${DRY_RUN:-0}" \
++  bash scripts/run_pobject_pair.sh || exit 1
++done
+diff --git a/scripts/run_pobject_pair.sh b/scripts/run_pobject_pair.sh
+new file mode 100755
+index 0000000..f6c5da2
+--- /dev/null
++++ b/scripts/run_pobject_pair.sh
+@@ -0,0 +1,134 @@
++#!/bin/bash
++set -u
++
++ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
++PROJECT_ROOT="$(cd "$ROOT/../../.." && pwd)"
++cd "$ROOT" || exit 1
++
++PY="${PY:-$ROOT/.venv/bin/python}"
++CONFIG="${CONFIG:-configs/qwen3_8b_pobject_pair.yaml}"
++OUT_DIR="${OUT_DIR:-results_pobject_pair}"
++BASE_URL="${BASE_URL:-http://127.0.0.1:8010}"
++AGENTS_TEXT="${AGENTS:-lats_hotpotqa}"
++MODES_TEXT="${MODES:-observe memoize}"
++REPEATS="${REPEATS:-3}"
++BACKEND_LABEL="${BACKEND_LABEL:-B2_SGLang}"
++MODEL_LABEL="${MODEL_LABEL:-qwen3-8b}"
++SAMPLES_LABEL="${SAMPLES_LABEL:-n1}"
++REQUEST_SEED_BASE="${REQUEST_SEED_BASE:--1}"
++SAMPLE_START="${SAMPLE_START:--1}"
++ALTERNATE_MODE_ORDER="${ALTERNATE_MODE_ORDER:-0}"
++RUN_TIMEOUT="${RUN_TIMEOUT:-300}"
++ENERGY_MONITOR="${ENERGY_MONITOR:-0}"
++SOURCE_FETCH_CONCURRENCY="${SOURCE_FETCH_CONCURRENCY:-0}"
++DRY_RUN="${DRY_RUN:-0}"
++
++mkdir -p "$OUT_DIR"
++
++flush_cache() {
++  if [[ "$DRY_RUN" == "1" ]]; then
++    echo "DRY RUN: curl -X POST $BASE_URL/flush_cache"
++    return
++  fi
++  for _attempt in $(seq 1 120); do
++    if curl -fsS -X POST "$BASE_URL/flush_cache" >/dev/null 2>&1; then
++      return
++    fi
++    sleep 1
++  done
++  echo "failed to flush server cache" >&2
++  return 1
++}
++
++snapshot_metrics() {
++  local mode="$1"
++  local stem="$2"
++  local phase="$3"
++  local output="$OUT_DIR/$mode/metrics/${stem}_${phase}.prom"
++  if [[ "$DRY_RUN" == "1" ]]; then
++    echo "DRY RUN: curl $BASE_URL/metrics > $output"
++    return
++  fi
++  curl -fsS "$BASE_URL/metrics" >"$output"
++}
++
++run_agent() {
++  local mode="$1"
++  local agent="$2"
++  local mode_dir="$OUT_DIR/$mode"
++  local energy_dir="$mode_dir/energy"
++  if [[ "$energy_dir" != /* ]]; then
++    energy_dir="$ROOT/$energy_dir"
++  fi
++  local output_csv="$mode_dir/results.csv"
++  local stem="${agent}_run${run}"
++  mkdir -p "$mode_dir/logs" "$mode_dir/metrics" "$energy_dir"
++  flush_cache || return 1
++  snapshot_metrics "$mode" "$stem" before || return 1
++  echo "[p-object][$BACKEND_LABEL][$mode] running $agent run=$run"
++  local cmd=(
++    timeout "$RUN_TIMEOUT" "$PY" scripts/agentbench_probe.py
++    --agent "$agent"
++    --config "$CONFIG"
++    --output-csv "$output_csv"
++    --backend-label "${BACKEND_LABEL}_PObject_${mode}"
++    --model-label "$MODEL_LABEL"
++    --samples-label "$SAMPLES_LABEL"
++    --experiment-run "$run"
++    --p-object-mode "$mode"
++    --canonical-prefix-mode off
++    --benchmark-trace-output "$mode_dir/benchmark_trace_${stem}.json"
++  )
++  if [[ "$REQUEST_SEED_BASE" -ge 0 ]]; then
++    cmd+=(--request-seed-base "$REQUEST_SEED_BASE")
++  fi
++  if [[ "$SAMPLE_START" -ge 0 ]]; then
++    cmd+=(--sample-start "$SAMPLE_START")
++  fi
++  if [[ "$SOURCE_FETCH_CONCURRENCY" -gt 0 ]]; then
++    cmd+=(--source-fetch-concurrency "$SOURCE_FETCH_CONCURRENCY")
++  fi
++  local run_cmd=("${cmd[@]}")
++  if [[ "$ENERGY_MONITOR" == "1" ]]; then
++    run_cmd=(
++      "$PY" "$PROJECT_ROOT/tools/run_with_gpu_cpu_energy_monitor.py"
++      --out "$energy_dir/${stem}.csv"
++      --samples-out "$energy_dir/${stem}_samples.csv"
++      --idle-seconds 3
++      --sample-interval 0.2
++      -- "${cmd[@]}"
++    )
++  fi
++  if [[ "$DRY_RUN" == "1" ]]; then
++    printf 'DRY RUN:'
++    printf ' %q' "${run_cmd[@]}"
++    printf ' > %q 2>&1\n' "$mode_dir/logs/${stem}.log"
++    snapshot_metrics "$mode" "$stem" after
++    return
++  fi
++  "${run_cmd[@]}" >"$mode_dir/logs/${stem}.log" 2>&1
++  local status=$?
++  snapshot_metrics "$mode" "$stem" after || true
++  if [[ $status -ne 0 ]]; then
++    echo "agent=$agent mode=$mode exit=$status" >&2
++  fi
++  return 0
++}
++
++for mode in $MODES_TEXT; do
++  rm -f "$OUT_DIR/$mode/results.csv" "$OUT_DIR/$mode/results.events.jsonl"
++  rm -f "$OUT_DIR/$mode/metrics/"*.prom "$OUT_DIR/$mode/logs/"*.log 2>/dev/null || true
++  rm -f "$OUT_DIR/$mode/energy/"*.csv 2>/dev/null || true
++done
++
++for run in $(seq 1 "$REPEATS"); do
++  run_modes="$MODES_TEXT"
++  if [[ "$ALTERNATE_MODE_ORDER" == "1" && $((run % 2)) -eq 0 ]]; then
++    run_modes="$(printf '%s\n' $MODES_TEXT | tac | tr '\n' ' ')"
++  fi
++  for mode in $run_modes; do
++    for agent in $AGENTS_TEXT; do
++      run_agent "$mode" "$agent" || exit 1
++    done
++  done
++done
+diff --git a/scripts/run_unified_agentbench_trace.sh b/scripts/run_unified_agentbench_trace.sh
+new file mode 100755
+index 0000000..b5d4c11
+--- /dev/null
++++ b/scripts/run_unified_agentbench_trace.sh
+@@ -0,0 +1,87 @@
++#!/bin/bash
++set -u
++
++ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
++cd "$ROOT" || exit 1
++
++PY="${PY:-$ROOT/.venv/bin/python}"
++CONFIG="${CONFIG:-configs/qwen3_8b_full_agentbench_probe.yaml}"
++BACKEND_LABEL="${BACKEND_LABEL:-B1_vLLM}"
++OUT_DIR="${OUT_DIR:-results_unified_agentbench_v1}"
++OUT="$OUT_DIR/${BACKEND_LABEL}_agentbench_raw.csv"
++LOG_DIR="$OUT_DIR/logs_${BACKEND_LABEL}"
++METRICS_DIR="$OUT_DIR/metrics_${BACKEND_LABEL}"
++METRICS_URL="${METRICS_URL:-http://127.0.0.1:8010/metrics}"
++P_OBJECT_MODE="${P_OBJECT_MODE:-off}"
++CANONICAL_PREFIX_MODE="${CANONICAL_PREFIX_MODE:-off}"
++REPLAY_OUTPUT="${REPLAY_OUTPUT:-}"
++
++mkdir -p "$LOG_DIR" "$METRICS_DIR"
++rm -f "$OUT" "${OUT%.csv}.events.jsonl"
++if [[ -n "$REPLAY_OUTPUT" ]]; then
++  rm -f "$REPLAY_OUTPUT"
++fi
++
++snapshot_metrics() {
++  local agent="$1"
++  local phase="$2"
++  curl -fsS "$METRICS_URL" >"$METRICS_DIR/${agent}_${phase}.prom" 2>/dev/null || true
++}
++
++run_agent() {
++  local agent="$1"
++  local replay_args=()
++  if [[ -n "$REPLAY_OUTPUT" ]]; then
++    replay_args=(--replay-output "$REPLAY_OUTPUT")
++  fi
++  echo "[AgentBench][$BACKEND_LABEL] running $agent"
++  snapshot_metrics "$agent" before
++  timeout 900 "$PY" scripts/agentbench_probe.py \
++    --agent "$agent" \
++    --config "$CONFIG" \
++    --output-csv "$OUT" \
++    --backend-label "$BACKEND_LABEL" \
++    --model-label qwen3-8b \
++    --samples-label n1 \
++    --p-object-mode "$P_OBJECT_MODE" \
++    --canonical-prefix-mode "$CANONICAL_PREFIX_MODE" \
++    "${replay_args[@]}" \
++    >"$LOG_DIR/${agent}.log" 2>&1 || true
++  snapshot_metrics "$agent" after
++}
++
++run_cot() {
++  local workload="$1"
++  local key="cot_${workload}"
++  local replay_args=()
++  if [[ -n "$REPLAY_OUTPUT" ]]; then
++    replay_args=(--replay-output "$REPLAY_OUTPUT")
++  fi
++  echo "[AgentBench][$BACKEND_LABEL] running $key"
++  snapshot_metrics "$key" before
++  timeout 300 "$PY" scripts/cot_probe.py \
++    --workload "$workload" \
++    --agent-key "$key" \
++    --config "$CONFIG" \
++    --output-csv "$OUT" \
++    --backend-label "$BACKEND_LABEL" \
++    --model-label qwen3-8b \
++    --samples-label n1 \
++    --p-object-mode "$P_OBJECT_MODE" \
++    "${replay_args[@]}" \
++    >"$LOG_DIR/${key}.log" 2>&1 || true
++  snapshot_metrics "$key" after
++}
++
++for workload in hotpotqa webshop math humaneval; do
++  run_cot "$workload"
++done
++
++for agent in \
++  react_hotpotqa reflexion_hotpotqa lats_hotpotqa llmcompiler_hotpotqa \
++  react_webshop reflexion_webshop lats_webshop llmcompiler_webshop \
++  react_math reflexion_math lats_math \
++  react_humaneval reflexion_humaneval lats_humaneval
++do
++  run_agent "$agent"
++done
+diff --git a/scripts/start_official_backend.sh b/scripts/start_official_backend.sh
+new file mode 100755
+index 0000000..89b8a01
+--- /dev/null
++++ b/scripts/start_official_backend.sh
+@@ -0,0 +1,63 @@
++#!/bin/bash
++set -euo pipefail
++
++ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
++BACKEND="${1:?usage: start_official_backend.sh B2_SGLang|B3_KVFlow}"
++MODEL="${MODEL:-Qwen/Qwen3-8B}"
++SERVED_MODEL="${SERVED_MODEL:-qwen3-8b}"
++PORT="${PORT:-8010}"
++MEM_FRACTION="${MEM_FRACTION:-0.82}"
++MAX_TOTAL_TOKENS="${MAX_TOTAL_TOKENS:-131072}"
++SERVER_ENV="${SERVER_ENV:-kvflow_sglang}"
++SEED_ARGS=()
++if [[ -n "${RANDOM_SEED:-}" ]]; then
++  SEED_ARGS=(--random-seed "$RANDOM_SEED")
++fi
++
++case "$BACKEND" in
++  B2_SGLang)
++    SOURCE="$ROOT/sglang/python"
++    EXPECTED_COMMIT="b0d25e72c401f37b55d689ddbf05b8c583afe854"
++    EXTRA_ARGS=()
++    ;;
++  B3_KVFlow)
++    SOURCE="$ROOT/KVFlow/python"
++    EXPECTED_COMMIT="7ef897eaedc16626a281ccfe0d453fae80251e8f"
++    export SGLANG_LOGGING_CONFIG_PATH="$ROOT/AgentBench/configs/kvflow_logging.json"
++    EXTRA_ARGS=(
++      --enable-hierarchical-cache
++      --hicache-size "${HICACHE_SIZE_GB:-32}"
++      --load-ahead-step "${LOAD_AHEAD_STEP:-2}"
++      --evict-pri-level "${EVICT_PRI_LEVEL:-4}"
++      --skip-server-warmup
++    )
++    ;;
++  *)
++    echo "unsupported backend: $BACKEND" >&2
++    exit 2
++    ;;
++esac
++
++REPO="${SOURCE%/python}"
++ACTUAL_COMMIT="$(git -C "$REPO" rev-parse HEAD)"
++if [[ "$ACTUAL_COMMIT" != "$EXPECTED_COMMIT" ]]; then
++  echo "$BACKEND commit mismatch: expected $EXPECTED_COMMIT, found $ACTUAL_COMMIT" >&2
++  exit 3
++fi
++
++export PYTHONPATH="$SOURCE${PYTHONPATH:+:$PYTHONPATH}"
++echo "backend=$BACKEND source=$SOURCE commit=$ACTUAL_COMMIT model=$MODEL port=$PORT"
++
++exec conda run --no-capture-output -n "$SERVER_ENV" \
++  python -m sglang.launch_server \
++  --model-path "$MODEL" \
++  --served-model-name "$SERVED_MODEL" \
++  --host 127.0.0.1 \
++  --port "$PORT" \
++  --trust-remote-code \
++  --context-length 8192 \
++  --enable-metrics \
++  --mem-fraction-static "$MEM_FRACTION" \
++  --max-total-tokens "$MAX_TOTAL_TOKENS" \
++  "${SEED_ARGS[@]}" \
++  "${EXTRA_ARGS[@]}"
+diff --git a/scripts/test_canonical_prefix_runtime.py b/scripts/test_canonical_prefix_runtime.py
+new file mode 100644
+index 0000000..87d7285
+--- /dev/null
++++ b/scripts/test_canonical_prefix_runtime.py
+@@ -0,0 +1,102 @@
++#!/usr/bin/env python3
++
++from __future__ import annotations
++
++import unittest
++
++from canonical_prefix_runtime import CanonicalPrefixRuntime, content_digest, tool_output_candidates
++
++
++def registry(text: str) -> dict[str, dict[str, str]]:
++    digest = content_digest(text)
++    return {digest: {"text": text, "source": "obs"}}
++
++
++def serialize(messages: list[dict[str, str]]) -> str:
++    return "".join(f"<{message['role']}>{message['content']}" for message in messages)
++
++
++def common_prefix(left: str, right: str) -> int:
++    for index, (left_char, right_char) in enumerate(zip(left, right)):
++        if left_char != right_char:
++            return index
++    return min(len(left), len(right))
++
++
++class CanonicalPrefixRuntimeTest(unittest.TestCase):
++    def test_control_only_adds_contract(self) -> None:
++        messages = [{"role": "system", "content": "rules"}, {"role": "user", "content": "question"}]
++        result = CanonicalPrefixRuntime("control").transform(messages, registry("tool result"))
++        self.assertIn("Reusable context objects", result.value[0]["content"])
++        self.assertEqual(result.value[1], messages[1])
++        self.assertEqual(result.metadata["canonical_prefix_active_objects"], 0)
++
++    def test_exact_output_only_is_replaced_and_wrapper_is_preserved(self) -> None:
++        text = "tool result"
++        messages = [
++            {"role": "system", "content": "rules"},
++            {"role": "user", "content": "question"},
++            {"role": "assistant", "content": "Action: search[x]"},
++            {"role": "system", "content": f"Action: search[x]\nObservation: {text}"},
++        ]
++        result = CanonicalPrefixRuntime("canonical").transform(messages, registry(text))
++        self.assertEqual(result.value[3]["content"], "Action: search[x]\nObservation: [O0]")
++        self.assertIn(text, result.value[0]["content"])
++        self.assertEqual(result.metadata["canonical_prefix_replacements"], 1)
++
++    def test_branch_local_divergence_gets_longer_shared_prefix(self) -> None:
++        text = "same deterministic observation"
++        first = [
++            {"role": "system", "content": "rules"},
++            {"role": "user", "content": "question"},
++            {"role": "assistant", "content": "branch A"},
++            {"role": "system", "content": f"Observation: {text}"},
++        ]
++        second = [
++            {"role": "system", "content": "rules"},
++            {"role": "user", "content": "question"},
++            {"role": "assistant", "content": "branch B"},
++            {"role": "system", "content": f"Observation: {text}"},
++        ]
++        runtime = CanonicalPrefixRuntime("canonical")
++        first_out = runtime.transform(first, registry(text)).value
++        second_out = runtime.transform(second, registry(text)).value
++        self.assertGreater(common_prefix(serialize(first_out), serialize(second_out)), common_prefix(serialize(first), serialize(second)))
++
++    def test_lats_observation_candidate_is_extracted(self) -> None:
++        output = {"done": False, "obs": "retrieved passage", "info": {"steps": 1}}
++        self.assertIn(("obs", "retrieved passage"), tool_output_candidates(output))
++
++    def test_prompt_and_reasoning_occurrences_are_not_replaced(self) -> None:
++        text = "shared phrase"
++        messages = [
++            {"role": "system", "content": f"Rule mentions {text}"},
++            {"role": "user", "content": f"Question mentions {text}"},
++            {"role": "assistant", "content": f"Reasoning quotes {text}"},
++            {"role": "system", "content": f"Observation: {text}"},
++        ]
++        result = CanonicalPrefixRuntime("canonical").transform(messages, registry(text))
++        self.assertIn(text, result.value[0]["content"])
++        self.assertIn(text, result.value[1]["content"])
++        self.assertIn(text, result.value[2]["content"])
++        self.assertEqual(result.value[3]["content"], "Observation: [O0]")
++        self.assertEqual(result.metadata["canonical_prefix_replacements"], 1)
++
++    def test_slot_order_follows_first_observation_not_digest(self) -> None:
++        first = "first observation"
++        second = "second observation"
++        messages = [
++            {"role": "system", "content": "rules"},
++            {"role": "system", "content": f"Observation: {first}"},
++            {"role": "system", "content": f"Observation: {second}"},
++        ]
++        entries = {}
++        for text in (second, first):
++            entries[content_digest(text)] = {"text": text, "source": "obs"}
++        result = CanonicalPrefixRuntime("canonical").transform(messages, entries)
++        self.assertEqual(result.value[1]["content"], "Observation: [O0]")
++        self.assertEqual(result.value[2]["content"], "Observation: [O1]")
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/scripts/trace_utils.py b/scripts/trace_utils.py
+new file mode 100644
+index 0000000..40c1b18
+--- /dev/null
++++ b/scripts/trace_utils.py
+@@ -0,0 +1,185 @@
++#!/usr/bin/env python3
++"""Shared trace helpers for AgentBench probes."""
++
++from __future__ import annotations
++
++import hashlib
++import json
++import re
++import time
++from typing import Any
++
++SCHEMA_VERSION = "agentbench_object_trace_v1"
++
++
++def split_agent_key(agent_key: str) -> tuple[str, str]:
++    parts = agent_key.split("_", 1)
++    if len(parts) == 1:
++        return parts[0], ""
++    return parts[0], parts[1]
++
++
++def stable_serialize(value: Any, max_depth: int = 5) -> str:
++    def convert(obj: Any, depth: int) -> Any:
++        if depth > max_depth:
++            return repr(obj)
++        if obj is None or isinstance(obj, (bool, int, float, str)):
++            return obj
++        if isinstance(obj, bytes):
++            return obj.decode("utf-8", errors="replace")
++        if isinstance(obj, (list, tuple)):
++            return [convert(item, depth + 1) for item in obj]
++        if isinstance(obj, dict):
++            return {str(k): convert(v, depth + 1) for k, v in sorted(obj.items(), key=lambda kv: str(kv[0]))}
++        content = getattr(obj, "content", None)
++        if content is not None:
++            return {
++                "type": type(obj).__name__,
++                "content": convert(content, depth + 1),
++                "name": getattr(obj, "name", None),
++            }
++        return repr(obj)
++
++    return json.dumps(convert(value, 0), sort_keys=True, ensure_ascii=False, default=str)
++
++
++def object_summary(value: Any, role: str) -> dict[str, Any]:
++    text = stable_serialize(value)
++    raw = text.encode("utf-8", errors="replace")
++    compact = re.sub(r"\s+", " ", text).strip()
++    return {
++        f"{role}_digest": hashlib.blake2b(raw, digest_size=16).hexdigest(),
++        f"{role}_bytes": len(raw),
++        f"{role}_chars": len(text),
++        f"{role}_token_est": max(1, len(text) // 4) if text else 0,
++        f"{role}_preview": compact[:160],
++    }
++
++
++def flatten_text(value: Any, max_depth: int = 6) -> str:
++    def collect(obj: Any, depth: int) -> list[str]:
++        if depth > max_depth or obj is None:
++            return []
++        if isinstance(obj, str):
++            return [obj]
++        if isinstance(obj, bytes):
++            return [obj.decode("utf-8", errors="replace")]
++        if isinstance(obj, (bool, int, float)):
++            return [str(obj)]
++        if isinstance(obj, dict):
++            return [part for item in obj.values() for part in collect(item, depth + 1)]
++        if isinstance(obj, (list, tuple)):
++            return [part for item in obj for part in collect(item, depth + 1)]
++        content = getattr(obj, "content", None)
++        if content is not None:
++            return collect(content, depth + 1)
++        return [str(obj)]
++
++    return "\n".join(collect(value, 0))
++
++
++def message_components(value: Any) -> list[dict[str, Any]]:
++    items = list(value) if isinstance(value, (list, tuple)) else [value]
++    components: list[dict[str, Any]] = []
++    for index, item in enumerate(items):
++        if isinstance(item, dict):
++            role = str(item.get("role", item.get("type", "dict")))
++            content = item.get("content", item)
++        else:
++            role = str(getattr(item, "type", type(item).__name__))
++            content = getattr(item, "content", item)
++        summary = object_summary(content, "content")
++        components.append(
++            {
++                "index": index,
++                "role": role,
++                "digest": summary["content_digest"],
++                "bytes": summary["content_bytes"],
++                "token_est": summary["content_token_est"],
++            }
++        )
++    return components
++
++
++def openai_messages(value: Any) -> list[dict[str, Any]]:
++    items = list(value) if isinstance(value, (list, tuple)) else [value]
++    messages: list[dict[str, Any]] = []
++    role_map = {
++        "human": "user",
++        "humanmessage": "user",
++        "ai": "assistant",
++        "aimessage": "assistant",
++        "systemmessage": "system",
++        "toolmessage": "tool",
++    }
++    for item in items:
++        if isinstance(item, dict):
++            role = str(item.get("role", item.get("type", "user"))).lower()
++            content = item.get("content", "")
++            name = item.get("name")
++        else:
++            role = str(getattr(item, "type", type(item).__name__)).lower()
++            content = getattr(item, "content", item)
++            name = getattr(item, "name", None)
++        message = {
++            "role": role_map.get(role, role if role in {"system", "user", "assistant", "tool"} else "user"),
++            "content": json.loads(stable_serialize(content)),
++        }
++        if name:
++            message["name"] = str(name)
++        messages.append(message)
++    return messages
++
++
++def usage_details(message: Any) -> tuple[int, int, int]:
++    usage = getattr(message, "usage_metadata", None)
++    if isinstance(usage, dict):
++        input_details = usage.get("input_token_details") or {}
++        return (
++            int(usage.get("input_tokens", usage.get("prompt_tokens", 0)) or 0),
++            int(usage.get("output_tokens", usage.get("completion_tokens", 0)) or 0),
++            int(input_details.get("cache_read", input_details.get("cached_tokens", 0)) or 0),
++        )
++    meta = getattr(message, "response_metadata", None)
++    if isinstance(meta, dict):
++        token_usage = meta.get("token_usage") or {}
++        prompt_details = token_usage.get("prompt_tokens_details") or {}
++        return (
++            int(token_usage.get("prompt_tokens", 0) or 0),
++            int(token_usage.get("completion_tokens", 0) or 0),
++            int(prompt_details.get("cached_tokens", 0) or 0),
++        )
++    return 0, 0, 0
++
++
++def usage_tokens(message: Any) -> tuple[int, int]:
++    prompt_tokens, completion_tokens, _ = usage_details(message)
++    return prompt_tokens, completion_tokens
++
++
++class EventBuilder:
++    def __init__(self, agent_key: str, backend: str) -> None:
++        self.agent_key = agent_key
++        self.policy, self.task = split_agent_key(agent_key)
++        self.backend = backend
++        self.start = time.perf_counter()
++        self.seq = 0
++
++    def event(self, kind: str, subtype: str, elapsed_s: float, **fields: Any) -> dict[str, Any]:
++        self.seq += 1
++        end_offset_s = time.perf_counter() - self.start
++        return {
++            "schema_version": SCHEMA_VERSION,
++            "request_id": self.agent_key,
++            "agent_key": self.agent_key,
++            "policy": self.policy,
++            "task": self.task,
++            "backend": self.backend,
++            "event_id": self.seq,
++            "kind": kind,
++            "subtype": subtype,
++            "start_offset_s": max(0.0, end_offset_s - elapsed_s),
++            "end_offset_s": end_offset_s,
++            "elapsed_s": elapsed_s,
++            **fields,
++        }
+diff --git a/src/agents/LLMCompiler/configs/humaneval/prompt.py b/src/agents/LLMCompiler/configs/humaneval/prompt.py
+new file mode 100644
+index 0000000..80170cb
+--- /dev/null
++++ b/src/agents/LLMCompiler/configs/humaneval/prompt.py
+@@ -0,0 +1,127 @@
++from src.agents.LLMCompiler.constants import (
++    END_OF_PLAN,
++    END_OF_RESPONSE,
++    JOINNER_FINISH,
++    JOINNER_REPLAN,
++)
++
++PLANNER_PROMPT = f"""You are planning tool calls to solve a HumanEval-style Python coding task.
++Create a short numbered plan that the executor can run.
++
++### Tools Available:
++- **execute("full python function implementation")**:
++  Runs the implementation against internal example tests. The input MUST be the entire
++  function implementation (including the `def` line) written as ONE double-quoted Python
++  string literal on a single line: use \\n for every line break and literal spaces for
++  indentation, and escape any internal double quotes as \\". Never emit a real multi-line
++  block or a ``` code fence -- the plan parser only reads a single line per action.
++  Example: execute("def add(a: int, b: int) -> int:\\n    return a + b")
++- **finish("full python function implementation")**:
++  Same single-line escaped-string input format as execute. Submits the implementation for
++  grading against the real hidden test suite. Only call this after execute(...) has just
++  reported Passed for the exact same implementation.
++- **join()**:
++  Finalize the current plan so the next agent can answer or request a replan.
++
++### Rules:
++- Output only numbered actions. Do not add explanations, comments, or prose.
++- Always call execute(...) on a new implementation before calling finish(...) on it.
++- Never call finish(...) on an implementation that execute(...) has not just reported Passed for.
++- The function implementation must stay on one line: escape newlines as \\n and internal
++  double quotes as \\".
++- If execute(...) reports Failed, write a corrected implementation and call execute(...)
++  again in the next plan; do not resubmit an implementation that already failed.
++- Always end the plan with `join(){END_OF_PLAN}`.
++
++Here are some example plans:
++"""
++
++PLANNER_FEWSHOT_LIST = [
++    f"""Question: def add(a: int, b: int) -> int:
++    # Return the sum of a and b.
++1. execute("def add(a: int, b: int) -> int:\\n    return a + b")
++2. join(){END_OF_PLAN}
++###
++""",
++    f"""Question: def is_even(n: int) -> bool:
++    # Return True if n is even, False otherwise.
++1. execute("def is_even(n: int) -> bool:\\n    return n % 2 == 0")
++2. join(){END_OF_PLAN}
++###
++""",
++    f"""Question: def square(x: int) -> int:
++    # Return x squared.
++Thought: execute(...) already reported Passed for this implementation in the previous plan, so it is ready to submit.
++1. finish("def square(x: int) -> int:\\n    return x * x")
++2. join(){END_OF_PLAN}
++###
++""",
++]
++
++OUTPUT_PROMPT = (
++    "You must decide whether to keep refining the implementation or stop.\n"
++    "Respond with exactly one Thought and one Action.\n"
++    f"Action must be either {JOINNER_FINISH}(answer) or {JOINNER_REPLAN}(reflection).\n"
++    f"End your response with {END_OF_RESPONSE}.\n"
++    "The answer/reflection must be a short word or phrase and must NEVER contain "
++    "parentheses or source code.\n"
++    f"If the most recent finish(...) Observation was \"Answer: True\", respond with "
++    f"{JOINNER_FINISH}(True).\n"
++    f"Otherwise, respond with {JOINNER_REPLAN}(a short paren-free reason to keep trying).\n"
++    "\n"
++    "Here are some examples:\n\n"
++)
++
++OUTPUT_FEWSHOT_LIST = [
++    f"""Question: def add(a: int, b: int) -> int:
++    # Return the sum of a and b.
++execute("def add(a: int, b: int) -> int:\\n    return a + b")
++Observation: Passed, use finish('func impl') tool to validate your answer
++Feedback:
++Tests passed:
++assert add(1, 2) == 3
++
++Tests failed: None
++Thought: execute reported Passed, so the implementation is ready to submit next.
++Action: {JOINNER_REPLAN}(implementation passed internal tests, submit it next)
++{END_OF_RESPONSE}
++""",
++    f"""Question: def square(x: int) -> int:
++    # Return x squared.
++finish("def square(x: int) -> int:\\n    return x * x")
++Observation: Answer: True
++Thought: The hidden test suite passed, so the task is complete.
++Action: {JOINNER_FINISH}(True)
++{END_OF_RESPONSE}
++""",
++    f"""Question: def half(x: int) -> float:
++    # Return half of x.
++execute("def half(x: int) -> float:\\n    return x // 2")
++Observation: Failed!
++Feedback:
++Tests failed:
++assert half(3) == 1.5
++
++Thought: Integer division truncated the result; true division is needed instead.
++Action: {JOINNER_REPLAN}(integer division was wrong, retry with true division)
++{END_OF_RESPONSE}
++""",
++]
++
++
++def get_planner_prompt(fewshot: int):
++    if fewshot > len(PLANNER_FEWSHOT_LIST):
++        fewshot = len(PLANNER_FEWSHOT_LIST)
++        print(
++            f"Max fewshot examples for humaneval planner prompt is {len(PLANNER_FEWSHOT_LIST)}. Running with {fewshot} fewshot examples."
++        )
++    return PLANNER_PROMPT + "\n".join(PLANNER_FEWSHOT_LIST[:fewshot])
++
++
++def get_output_prompt(fewshot: int):
++    if fewshot > len(OUTPUT_FEWSHOT_LIST):
++        fewshot = len(OUTPUT_FEWSHOT_LIST)
++        print(
++            f"Max fewshot examples for humaneval output prompt is {len(OUTPUT_FEWSHOT_LIST)}. Running with {fewshot} fewshot examples."
++        )
++    return OUTPUT_PROMPT + "\n".join(OUTPUT_FEWSHOT_LIST[:fewshot])
+diff --git a/src/agents/LLMCompiler/configs/math/prompt.py b/src/agents/LLMCompiler/configs/math/prompt.py
+new file mode 100644
+index 0000000..cd9728d
+--- /dev/null
++++ b/src/agents/LLMCompiler/configs/math/prompt.py
+@@ -0,0 +1,112 @@
++from src.agents.LLMCompiler.constants import (
++    END_OF_PLAN,
++    END_OF_RESPONSE,
++    JOINNER_FINISH,
++    JOINNER_REPLAN,
++)
++
++PLANNER_PROMPT = f"""You are planning tool calls to solve a competition math problem.
++Create a short numbered plan that the executor can run.
++
++### Tools Available:
++- **wolframalpha("mathematical expression or equation")**:
++  Solves complex mathematical equations and performs symbolic computation (algebra, calculus,
++  equation solving). Use for anything simplecalc cannot evaluate directly, e.g. "Solve 2a + 3 = 2 - 5",
++  "Factor c^2 + 6c - 27", "Integrate x^2 from 0 to 1".
++- **simplecalc("numexpr expression")**:
++  Evaluates a single-line numeric expression using Python's numexpr library, e.g. "37593 * 67" or
++  "37593**(1/5)".
++- **finish("final answer")**:
++  Submits the final answer: a short value or LaTeX expression with no "=" sign, e.g. "-12",
++  "\\frac{{-6}}{{5}}", "(1,2)".
++- **join()**:
++  Finalize the current plan so the next agent can answer or request a replan.
++
++### Rules:
++- Output only numbered actions. Do not add explanations, comments, or prose.
++- Prefer simplecalc for plain arithmetic; use wolframalpha only for algebra/calculus/symbolic steps
++  that simplecalc cannot evaluate.
++- Only call finish once the final answer is known. If a step's result is needed to compute the next
++  step, stop at join() instead of guessing ahead -- the next plan will see the observation.
++- The input to every tool call must stay on one line: escape backslashes as \\\\ and internal double
++  quotes as \\".
++- Always end the plan with `join(){END_OF_PLAN}`.
++
++Here are some example plans:
++"""
++
++PLANNER_FEWSHOT_LIST = [
++    f"""Question: What is 37593 times 67?
++1. simplecalc("37593 * 67")
++2. join(){END_OF_PLAN}
++###
++""",
++    f"""Question: Solve 2x + 5 = -3x + 7 for x.
++1. wolframalpha("Solve 2x + 5 = -3x + 7")
++2. join(){END_OF_PLAN}
++###
++""",
++    f"""Question: Find the largest value of $c$ such that $\\frac{{c^2 + 6c -27}}{{c-3}} +2c = 23$.
++Thought: The previous plan factored c^2 + 6c - 27 into (c-3)(c+9), so the fraction simplifies to
++c+9 and the equation becomes c + 9 + 2c = 23, i.e. (23 - 9) / 3.
++1. simplecalc("(23 - 9) / 3")
++2. join(){END_OF_PLAN}
++###
++""",
++]
++
++OUTPUT_PROMPT = (
++    "You must decide whether to keep refining the answer or stop.\n"
++    "Respond with exactly one Thought and one Action.\n"
++    f"Action must be either {JOINNER_FINISH}(answer) or {JOINNER_REPLAN}(reflection).\n"
++    f"End your response with {END_OF_RESPONSE}.\n"
++    "The answer must be a short value or LaTeX expression and must NEVER contain an \"=\" sign, "
++    "e.g. -12, \\frac{-6}{5}, (1,2).\n"
++    f"If the most recent finish(...) Observation was \"Answer: <value>\", respond with "
++    f"{JOINNER_FINISH}(<value>).\n"
++    f"Otherwise, respond with {JOINNER_REPLAN}(a short reason to keep trying).\n"
++    "\n"
++    "Here are some examples:\n\n"
++)
++
++OUTPUT_FEWSHOT_LIST = [
++    f"""Question: Let \\[f(x) = \\left\\{{\n\\begin{{array}}{{cl}} ax+3, &\\text{{ if }}x>2, \\\\\nx-5 &\\text{{ if }} -2 \\le x \\le 2, \\\\\n2x-b &\\text{{ if }} x <-2.\n\\end{{array}}\n\\right.\\]Find $a+b$ if the piecewise function is continuous (which means that its graph can be drawn without lifting your pencil from the paper).
++simplecalc("(2 - 5 - 3)/2")
++Observation: -3.0
++Thought: a = -3, but b still needs to be computed and the final sum submitted with finish.
++Action: {JOINNER_REPLAN}(computed a = -3, still need to compute b and submit the final sum with finish)
++{END_OF_RESPONSE}
++""",
++    f"""Question: Find the largest value of $c$ such that $\\frac{{c**2 + 6c -27}}{{c-3}} +2c = 23$.
++finish("\\\\frac{{14}}{{3}}")
++Observation: Answer: \\frac{{14}}{{3}}
++Thought: finish has already submitted the final answer.
++Action: {JOINNER_FINISH}(\\frac{{14}}{{3}})
++{END_OF_RESPONSE}
++""",
++    f"""Question: What is 37593^(1/5)?
++wolframalpha("37593^(1/5)")
++Observation: WolframAlpha tool error: WOLFRAM_ALPHA_APPID is not configured. Use the calculator tool instead.
++Thought: WolframAlpha is unavailable, so simplecalc should be used instead.
++Action: {JOINNER_REPLAN}(WolframAlpha errored, retry the same expression with simplecalc)
++{END_OF_RESPONSE}
++""",
++]
++
++
++def get_planner_prompt(fewshot: int):
++    if fewshot > len(PLANNER_FEWSHOT_LIST):
++        fewshot = len(PLANNER_FEWSHOT_LIST)
++        print(
++            f"Max fewshot examples for math planner prompt is {len(PLANNER_FEWSHOT_LIST)}. Running with {fewshot} fewshot examples."
++        )
++    return PLANNER_PROMPT + "\n".join(PLANNER_FEWSHOT_LIST[:fewshot])
++
++
++def get_output_prompt(fewshot: int):
++    if fewshot > len(OUTPUT_FEWSHOT_LIST):
++        fewshot = len(OUTPUT_FEWSHOT_LIST)
++        print(
++            f"Max fewshot examples for math output prompt is {len(OUTPUT_FEWSHOT_LIST)}. Running with {fewshot} fewshot examples."
++        )
++    return OUTPUT_PROMPT + "\n".join(OUTPUT_FEWSHOT_LIST[:fewshot])
+diff --git a/tests/test_wolfram_tool.py b/tests/test_wolfram_tool.py
+new file mode 100644
+index 0000000..2755029
+--- /dev/null
++++ b/tests/test_wolfram_tool.py
+@@ -0,0 +1,114 @@
++"""Unit tests for WolframAlphaTool hang fixes (no GPU, no real Wolfram calls).
++
++Covers:
++1. Empty/missing WOLFRAM_ALPHA_APPID -> immediate "not configured" tool error
++   (<1s, zero network attempts).
++2. Valid-format AppID + stalled server -> bounded by the explicit
++   connect/read timeout, returned as a tool-error string (never a hang,
++   never an exception).
++"""
++import os
++import socket
++import sys
++import threading
++import time
++
++import pytest
++
++AGENTBENCH_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
++sys.path.insert(0, AGENTBENCH_ROOT)
++
++from src.tools.math_tools import math_tools
++from src.tools.math_tools.math_tools import WolframAlphaTool
++
++
++def test_empty_appid_returns_immediately_without_network(monkeypatch):
++    monkeypatch.setenv("WOLFRAM_ALPHA_APPID", "")
++
++    # Any HTTP attempt is a test failure: the whole point is "no network".
++    def _forbidden_get(*args, **kwargs):
++        raise AssertionError("network call attempted with empty AppID")
++
++    monkeypatch.setattr(math_tools.requests, "get", _forbidden_get)
++
++    tool = WolframAlphaTool(name="search")
++    t0 = time.monotonic()
++    out = tool.invoke("what is 2+2")
++    elapsed = time.monotonic() - t0
++
++    assert isinstance(out, str)
++    assert "not configured" in out
++    assert "calculator" in out.lower()  # nudges the agent to fall back
++    assert elapsed < 1.0, f"took {elapsed:.3f}s, expected immediate return"
++
++
++def test_missing_appid_returns_immediately_without_network(monkeypatch):
++    monkeypatch.delenv("WOLFRAM_ALPHA_APPID", raising=False)
++    monkeypatch.setattr(
++        math_tools.requests,
++        "get",
++        lambda *a, **k: (_ for _ in ()).throw(AssertionError("network call attempted")),
++    )
++
++    tool = WolframAlphaTool(name="search")
++    t0 = time.monotonic()
++    out = tool.invoke("what is 2+2")
++    elapsed = time.monotonic() - t0
++
++    assert "not configured" in out
++    assert elapsed < 1.0
++
++
++def test_valid_format_appid_stalled_server_hits_read_timeout(monkeypatch):
++    """Server accepts the TCP connection but never responds: the call must
++    return a tool-error string within the (shrunk) read timeout, not hang."""
++    srv = socket.socket()
++    srv.bind(("127.0.0.1", 0))
++    srv.listen(5)
++    port = srv.getsockname()[1]
++    held = []
++
++    def serve():
++        while True:
++            try:
++                conn, _ = srv.accept()
++            except OSError:
++                return
++            held.append(conn)  # keep the connection open, never respond
++
++    threading.Thread(target=serve, daemon=True).start()
++
++    monkeypatch.setenv("WOLFRAM_ALPHA_APPID", "ABCDEF-1234567890")
++    monkeypatch.setattr(math_tools, "WOLFRAM_API_URL", f"http://127.0.0.1:{port}/v2/query")
++    monkeypatch.setattr(math_tools, "WOLFRAM_READ_TIMEOUT_S", 1.0)
++    monkeypatch.setattr(math_tools, "WOLFRAM_CONNECT_TIMEOUT_S", 1.0)
++
++    tool = WolframAlphaTool(name="search")
++    t0 = time.monotonic()
++    out = tool.invoke("what is 2+2")
++    elapsed = time.monotonic() - t0
++
++    srv.close()
++    assert isinstance(out, str)
++    assert "request failed" in out and "Timeout" in out, out
++    assert elapsed < 5.0, f"took {elapsed:.3f}s, timeout did not bound the call"
++    assert elapsed >= 0.9, f"took {elapsed:.3f}s, expected ~1s read-timeout wait"
++
++
++def test_exception_inside_wrapper_becomes_error_string(monkeypatch):
++    """Any unexpected exception must surface as a tool-error string."""
++    monkeypatch.setenv("WOLFRAM_ALPHA_APPID", "ABCDEF-1234567890")
++
++    def _boom(*args, **kwargs):
++        raise RuntimeError("synthetic failure")
++
++    monkeypatch.setattr(math_tools.WolframAlpha, "run", _boom)
++
++    tool = WolframAlphaTool(name="search")
++    out = tool.invoke("what is 2+2")
++    assert out.startswith("WolframAlpha tool error:")
++    assert "RuntimeError" in out
++
++
++if __name__ == "__main__":
++    sys.exit(pytest.main([__file__, "-v"]))
+diff --git a/scripts/agentbench_probe.py b/scripts/agentbench_probe.py
+new file mode 100644
+index 0000000..0c179bf
+--- /dev/null
++++ b/scripts/agentbench_probe.py
+@@ -0,0 +1,1206 @@
++#!/usr/bin/env python3
++"""Run one AgentBench agent with lightweight invocation instrumentation."""
++
++from __future__ import annotations
++
++import argparse
++import asyncio
++import copy
++import csv
++import json
++import os
++import sys
++import threading
++import time
++from dataclasses import dataclass, field
++from pathlib import Path
++from typing import Any
++
++from trace_utils import (
++    EventBuilder,
++    flatten_text,
++    message_components,
++    object_summary,
++    openai_messages,
++    usage_details,
++    usage_tokens,
++)
++from canonical_prefix_runtime import CanonicalPrefixRuntime, content_digest, tool_output_candidates
++
++REPO_ROOT = Path(__file__).resolve().parents[1]
++if str(REPO_ROOT) not in sys.path:
++    sys.path.insert(0, str(REPO_ROOT))
++
++
++@dataclass
++class ProbeState:
++    llm_calls: int = 0
++    llm_stream_calls: int = 0
++    llm_invoke_calls: int = 0
++    llm_async_calls: int = 0
++    llm_time_s: float = 0.0
++    prompt_tokens: int = 0
++    completion_tokens: int = 0
++    cached_prompt_tokens: int = 0
++    tool_calls: int = 0
++    external_tool_calls: int = 0
++    finish_tool_calls: int = 0
++    tool_time_s: float = 0.0
++    events: list[dict[str, Any]] = field(default_factory=list)
++    tool_object_registry: dict[str, dict[str, Any]] = field(default_factory=dict)
++    tool_object_registry_lock: Any = field(default_factory=threading.Lock, repr=False)
++    llm_seed_lock: Any = field(default_factory=threading.Lock, repr=False)
++    llm_prompt_occurrences: dict[str, int] = field(default_factory=dict)
++    current_sample_index: int = 0
++    current_sample_key: str = ""
++    canonical_prefix_calls: int = 0
++    canonical_prefix_applied_calls: int = 0
++    canonical_prefix_active_objects: int = 0
++    canonical_prefix_replacements: int = 0
++    canonical_prefix_fallback_calls: int = 0
++    llm_error_calls: int = 0
++
++    def tool_object_snapshot(self) -> dict[str, dict[str, Any]]:
++        with self.tool_object_registry_lock:
++            return dict(self.tool_object_registry)
++
++    def sample_metadata(self) -> dict[str, Any]:
++        return {
++            "sample_index": self.current_sample_index,
++            "sample_key": self.current_sample_key,
++        }
++
++    def begin_sample(self, question: Any) -> None:
++        self.current_sample_index += 1
++        self.current_sample_key = str(
++            object_summary(question, "sample").get("sample_digest", "")
++        )
++        if TRACE is not None:
++            self.events.append(
++                TRACE.event(
++                    "control",
++                    "sample_start",
++                    0.0,
++                    **self.sample_metadata(),
++                    **object_summary(question, "question"),
++                )
++            )
++
++    def add_usage(self, message: Any) -> None:
++        prompt_tokens, completion_tokens, cached_prompt_tokens = usage_details(message)
++        self.prompt_tokens += prompt_tokens
++        self.completion_tokens += completion_tokens
++        self.cached_prompt_tokens += cached_prompt_tokens
++
++    def record_llm(
++        self,
++        kind: str,
++        elapsed: float,
++        input_obj: Any = None,
++        usage_obj: Any = None,
++        call_site: str = "",
++        response_obj: Any = None,
++        request_params: dict[str, Any] | None = None,
++        transform_metadata: dict[str, Any] | None = None,
++    ) -> None:
++        self.llm_calls += 1
++        self.llm_time_s += elapsed
++        if kind in ("stream", "astream"):
++            self.llm_stream_calls += 1
++        elif kind in ("ainvoke",):
++            self.llm_async_calls += 1
++        else:
++            self.llm_invoke_calls += 1
++        if usage_obj is not None:
++            self.add_usage(usage_obj)
++        prompt_tokens, completion_tokens, cached_prompt_tokens = (
++            usage_details(usage_obj) if usage_obj is not None else (0, 0, 0)
++        )
++        transform_metadata = dict(transform_metadata or {})
++        self.llm_error_calls += int(bool(transform_metadata.get("llm_error")))
++        if transform_metadata.get("canonical_prefix_mode") in {"control", "canonical"}:
++            self.canonical_prefix_calls += 1
++            self.canonical_prefix_applied_calls += int(transform_metadata.get("canonical_prefix_applied", 0) or 0)
++            self.canonical_prefix_active_objects += int(transform_metadata.get("canonical_prefix_active_objects", 0) or 0)
++            self.canonical_prefix_replacements += int(transform_metadata.get("canonical_prefix_replacements", 0) or 0)
++            self.canonical_prefix_fallback_calls += int(bool(transform_metadata.get("canonical_prefix_fallback")))
++        component_values = list(input_obj) if isinstance(input_obj, (list, tuple)) else [input_obj]
++        component_text = [flatten_text(value) for value in component_values]
++        embedded_tool_objects = []
++        for digest, entry in self.tool_object_snapshot().items():
++            matching_indices = [
++                index
++                for index, text in enumerate(component_text)
++                if entry["text"] and entry["text"] in text
++            ]
++            if matching_indices:
++                embedded_tool_objects.append(
++                    {
++                        "digest": digest,
++                        "content_digest": entry["content_digest"],
++                        "content": entry["text"],
++                        "name": entry["name"],
++                        "bytes": entry["bytes"],
++                        "component_index": matching_indices[0],
++                        "component_indices": matching_indices,
++                    }
++                )
++        components = message_components(input_obj)
++        if TRACE is None:
++            event = {
++                "kind": f"llm_{kind}",
++                "elapsed_s": elapsed,
++                "usage_prompt_tokens": prompt_tokens,
++                "usage_completion_tokens": completion_tokens,
++                "usage_cached_prompt_tokens": cached_prompt_tokens,
++                "call_site": call_site,
++                "prompt_components": components,
++                "embedded_tool_objects": embedded_tool_objects,
++                **transform_metadata,
++            }
++        else:
++            event = TRACE.event(
++                "llm",
++                kind,
++                elapsed,
++                usage_prompt_tokens=prompt_tokens,
++                usage_completion_tokens=completion_tokens,
++                usage_cached_prompt_tokens=cached_prompt_tokens,
++                call_site=call_site,
++                request_params=request_params or {},
++                **self.sample_metadata(),
++                prompt_components=components,
++                embedded_tool_objects=embedded_tool_objects,
++                **transform_metadata,
++                **object_summary(input_obj, "prompt"),
++                **object_summary(response_obj if response_obj is not None else usage_obj, "response"),
++            )
++        self.events.append(event)
++        if REPLAY_OUTPUT is not None:
++            replay_row = {
++                "schema_version": "agentbench_frozen_request_v1",
++                "backend": TRACE.backend if TRACE is not None else "",
++                "agent_key": TRACE.agent_key if TRACE is not None else "",
++                "event_id": event.get("event_id"),
++                "start_offset_s": event.get("start_offset_s"),
++                "end_offset_s": event.get("end_offset_s"),
++                "call_site": call_site,
++                "messages": openai_messages(input_obj),
++                "request_params": request_params or {},
++                "observed_response_token_est": event.get("response_token_est", 0),
++            }
++            REPLAY_OUTPUT.parent.mkdir(parents=True, exist_ok=True)
++            with REPLAY_OUTPUT.open("a", encoding="utf-8") as f:
++                f.write(json.dumps(replay_row, ensure_ascii=False) + "\n")
++
++    def record_tool(
++        self,
++        name: str,
++        elapsed: float,
++        source: str,
++        input_obj: Any = None,
++        output_obj: Any = None,
++        metadata: dict[str, Any] | None = None,
++    ) -> None:
++        self.tool_calls += 1
++        self.tool_time_s += elapsed
++        normalized = (name or "").lower()
++        output_summary = object_summary(output_obj, "output")
++        if normalized in ("finish", "reset"):
++            self.finish_tool_calls += 1
++        else:
++            self.external_tool_calls += 1
++        if TRACE is None:
++            event = {"kind": "tool", "name": name, "source": source, "elapsed_s": elapsed}
++        else:
++            event = TRACE.event(
++                "tool",
++                normalized or "unknown",
++                elapsed,
++                name=name,
++                source=source,
++                is_external_tool=normalized not in ("finish", "reset"),
++                is_finish_or_reset=normalized in ("finish", "reset"),
++                **self.sample_metadata(),
++                **object_summary(input_obj, "input"),
++                **output_summary,
++                **(metadata or {}),
++            )
++        self.events.append(event)
++        if normalized not in ("finish", "reset"):
++            for source_path, output_text in tool_output_candidates(output_obj):
++                digest = content_digest(output_text)
++                with self.tool_object_registry_lock:
++                    self.tool_object_registry[digest] = {
++                        "name": name,
++                        "bytes": len(output_text.encode("utf-8", errors="replace")),
++                        "text": output_text,
++                        "content_digest": digest,
++                        "source": source_path,
++                    }
++
++
++STATE = ProbeState()
++TRACE: EventBuilder | None = None
++P_OBJECT: Any = None
++REPLAY_OUTPUT: Path | None = None
++CANONICAL_PREFIX: CanonicalPrefixRuntime | None = None
++REQUEST_SEED_BASE: int | None = None
++SOURCE_FETCH_CONCURRENCY = 0
++SOURCE_FETCH_SEMAPHORE: threading.Semaphore | None = None
++
++
++def _install_wikipedia_user_agent_patch() -> None:
++    user_agent = "AgentBench-Artifact-Validation/0.1 (research artifact validation; contact: artifact@example.com)"
++    try:
++        import wikipedia
++        import wikipedia.wikipedia as wikipedia_internal
++
++        wikipedia.set_user_agent(user_agent)
++        wikipedia_internal.USER_AGENT = user_agent
++    except Exception:
++        pass
++
++    import requests
++
++    original_get = requests.get
++    last_wikipedia_request = {"time": 0.0}
++
++    def get(url: Any, *args: Any, **kwargs: Any) -> Any:
++        if isinstance(url, str) and "wikipedia.org" in url:
++            wait = 1.0 - (time.perf_counter() - last_wikipedia_request["time"])
++            if wait > 0:
++                time.sleep(wait)
++            headers = dict(kwargs.pop("headers", {}) or {})
++            headers["User-Agent"] = user_agent
++            kwargs["headers"] = headers
++            response = original_get(url, *args, **kwargs)
++            last_wikipedia_request["time"] = time.perf_counter()
++            if response.status_code in (403, 429, 500, 502, 503, 504):
++                time.sleep(2.0)
++                response = original_get(url, *args, **kwargs)
++                last_wikipedia_request["time"] = time.perf_counter()
++            return response
++        return original_get(url, *args, **kwargs)
++
++    requests.get = get
++
++
++def _install_llm_patches() -> None:
++    from langchain_openai import ChatOpenAI
++
++    original_invoke = ChatOpenAI.invoke
++    original_ainvoke = ChatOpenAI.ainvoke
++    original_stream = ChatOpenAI.stream
++    original_astream = ChatOpenAI.astream
++
++    def call_input(args: tuple[Any, ...], kwargs: dict[str, Any]) -> Any:
++        if args:
++            return args[0]
++        for key in ("input", "messages", "prompt"):
++            if key in kwargs:
++                return kwargs[key]
++        return {"args": args, "kwargs": kwargs}
++
++    def agent_call_site() -> str:
++        frame = sys._getframe(2)
++        while frame is not None:
++            filename = frame.f_code.co_filename.replace("\\", "/")
++            marker = "/src/agents/"
++            if marker in filename:
++                relative = filename.split(marker, 1)[1]
++                return f"{relative}:{frame.f_code.co_name}"
++            frame = frame.f_back
++        return ""
++
++    def request_params(llm: Any, kwargs: dict[str, Any]) -> dict[str, Any]:
++        params = {
++            "temperature": getattr(llm, "temperature", None),
++            "max_tokens": getattr(llm, "max_tokens", None),
++        }
++        for key in ("temperature", "max_tokens", "stop", "seed"):
++            if key in kwargs:
++                params[key] = kwargs[key]
++        return {key: value for key, value in params.items() if value is not None}
++
++    def backend_kwargs(kwargs: dict[str, Any], call_site: str) -> dict[str, Any]:
++        if TRACE is None or not TRACE.backend.startswith("B3_KVFlow"):
++            return kwargs
++        updated = dict(kwargs)
++        extra_body = dict(updated.get("extra_body") or {})
++        extra_body["agent_id"] = f"{TRACE.agent_key}:{call_site or 'llm'}"
++        updated["extra_body"] = extra_body
++        return updated
++
++    def seeded_kwargs(input_obj: Any, kwargs: dict[str, Any]) -> dict[str, Any]:
++        if REQUEST_SEED_BASE is None or "seed" in kwargs:
++            return kwargs
++        prompt_digest = str(object_summary(input_obj, "prompt").get("prompt_digest", "0"))
++        with STATE.llm_seed_lock:
++            occurrence = STATE.llm_prompt_occurrences.get(prompt_digest, 0)
++            STATE.llm_prompt_occurrences[prompt_digest] = occurrence + 1
++        digest_seed = int(prompt_digest[:8] or "0", 16)
++        updated = dict(kwargs)
++        updated["seed"] = int((REQUEST_SEED_BASE + digest_seed + occurrence) % (2**31 - 1))
++        return updated
++
++    def transformed_call(
++        args: tuple[Any, ...], kwargs: dict[str, Any]
++    ) -> tuple[Any, tuple[Any, ...], dict[str, Any], dict[str, Any]]:
++        input_obj = call_input(args, kwargs)
++        if CANONICAL_PREFIX is None:
++            return input_obj, args, kwargs, {}
++        transformed = CANONICAL_PREFIX.transform(input_obj, STATE.tool_object_snapshot())
++        if args:
++            updated_args = (transformed.value, *args[1:])
++            updated_kwargs = kwargs
++        else:
++            updated_args = args
++            updated_kwargs = dict(kwargs)
++            for key in ("input", "messages", "prompt"):
++                if key in updated_kwargs:
++                    updated_kwargs[key] = transformed.value
++                    break
++        return transformed.value, updated_args, updated_kwargs, transformed.metadata
++
++    def invoke(self, *args: Any, **kwargs: Any) -> Any:
++        input_obj, args, kwargs, transform_metadata = transformed_call(args, kwargs)
++        call_site = agent_call_site()
++        kwargs = seeded_kwargs(input_obj, kwargs)
++        kwargs = backend_kwargs(kwargs, call_site)
++        params = request_params(self, kwargs)
++        start = time.perf_counter()
++        try:
++            result = original_invoke(self, *args, **kwargs)
++        except Exception as exc:
++            transform_metadata["llm_error"] = f"{type(exc).__name__}: {exc}"
++            STATE.record_llm(
++                "invoke_error", time.perf_counter() - start, input_obj, None, call_site,
++                {"error": transform_metadata["llm_error"]}, params, transform_metadata,
++            )
++            raise
++        STATE.record_llm(
++            "invoke", time.perf_counter() - start, input_obj, result, call_site, result, params,
++            transform_metadata,
++        )
++        return result
++
++    async def ainvoke(self, *args: Any, **kwargs: Any) -> Any:
++        input_obj, args, kwargs, transform_metadata = transformed_call(args, kwargs)
++        call_site = agent_call_site()
++        kwargs = seeded_kwargs(input_obj, kwargs)
++        kwargs = backend_kwargs(kwargs, call_site)
++        params = request_params(self, kwargs)
++        start = time.perf_counter()
++        try:
++            result = await original_ainvoke(self, *args, **kwargs)
++        except Exception as exc:
++            transform_metadata["llm_error"] = f"{type(exc).__name__}: {exc}"
++            STATE.record_llm(
++                "ainvoke_error", time.perf_counter() - start, input_obj, None, call_site,
++                {"error": transform_metadata["llm_error"]}, params, transform_metadata,
++            )
++            raise
++        STATE.record_llm(
++            "ainvoke", time.perf_counter() - start, input_obj, result, call_site, result, params,
++            transform_metadata,
++        )
++        return result
++
++    def stream(self, *args: Any, **kwargs: Any):
++        input_obj, args, kwargs, transform_metadata = transformed_call(args, kwargs)
++        call_site = agent_call_site()
++        kwargs = seeded_kwargs(input_obj, kwargs)
++        kwargs = backend_kwargs(kwargs, call_site)
++        params = request_params(self, kwargs)
++        start = time.perf_counter()
++        last = None
++        content: list[str] = []
++        error = ""
++        try:
++            for chunk in original_stream(self, *args, **kwargs):
++                last = chunk
++                content.append(str(getattr(chunk, "content", "") or ""))
++                yield chunk
++        except Exception as exc:
++            error = f"{type(exc).__name__}: {exc}"
++            raise
++        finally:
++            if error:
++                transform_metadata["llm_error"] = error
++            STATE.record_llm(
++                "stream",
++                time.perf_counter() - start,
++                input_obj,
++                last,
++                call_site,
++                {"content": "".join(content)},
++                params,
++                transform_metadata,
++            )
++
++    async def astream(self, *args: Any, **kwargs: Any):
++        input_obj, args, kwargs, transform_metadata = transformed_call(args, kwargs)
++        call_site = agent_call_site()
++        kwargs = seeded_kwargs(input_obj, kwargs)
++        kwargs = backend_kwargs(kwargs, call_site)
++        params = request_params(self, kwargs)
++        start = time.perf_counter()
++        last = None
++        content: list[str] = []
++        error = ""
++        try:
++            async for chunk in original_astream(self, *args, **kwargs):
++                last = chunk
++                content.append(str(getattr(chunk, "content", "") or ""))
++                yield chunk
++        except Exception as exc:
++            error = f"{type(exc).__name__}: {exc}"
++            raise
++        finally:
++            if error:
++                transform_metadata["llm_error"] = error
++            STATE.record_llm(
++                "astream",
++                time.perf_counter() - start,
++                input_obj,
++                last,
++                call_site,
++                {"content": "".join(content)},
++                params,
++                transform_metadata,
++            )
++
++    ChatOpenAI.invoke = invoke
++    ChatOpenAI.ainvoke = ainvoke
++    ChatOpenAI.stream = stream
++    ChatOpenAI.astream = astream
++
++
++def _install_tool_patches() -> None:
++    from langchain_core.tools import BaseTool
++    from src.agents.LLMCompiler.task_fetching_unit import Task
++    from src.agents.Reflexion.agent import ReflexionAgent
++
++    original_run = BaseTool.run
++    original_arun = BaseTool.arun
++    original_task_call = Task.__call__
++    original_reflexion_run_tool = ReflexionAgent.run_tool
++
++    def should_count_base_tool(tool: Any) -> bool:
++        module = type(tool).__module__
++        # LLMCompiler wrappers are counted at Task.__call__ to avoid double counting.
++        return module != "src.agents.LLMCompiler.tools.base"
++
++    def object_lookup(name: str, input_obj: Any) -> Any:
++        if P_OBJECT is None or TRACE is None:
++            return None
++        return P_OBJECT.lookup(TRACE.task, name, input_obj)
++
++    def object_metadata(lookup: Any) -> dict[str, Any]:
++        return lookup.metadata() if lookup is not None else {}
++
++    def run(self, *args: Any, **kwargs: Any) -> Any:
++        if not should_count_base_tool(self):
++            return original_run(self, *args, **kwargs)
++        start = time.perf_counter()
++        output = None
++        error = None
++        name = getattr(self, "name", type(self).__name__)
++        from p_object_runtime import semantic_tool_input
++
++        input_obj = semantic_tool_input(args, kwargs)
++        lookup = object_lookup(name, input_obj)
++        try:
++            reuse = False
++            if lookup is not None and P_OBJECT.mode == "memoize":
++                reuse = lookup.hit or P_OBJECT.wait(lookup)
++            if reuse:
++                output = lookup.output
++            else:
++                output = original_run(self, *args, **kwargs)
++                if lookup is not None:
++                    P_OBJECT.commit(lookup, output)
++            return output
++        except Exception as exc:
++            error = f"{type(exc).__name__}: {exc}"
++            if lookup is not None:
++                P_OBJECT.abort(lookup)
++            raise
++        finally:
++            STATE.record_tool(
++                name,
++                time.perf_counter() - start,
++                "BaseTool.run",
++                input_obj,
++                output if error is None else {"error": error},
++                object_metadata(lookup),
++            )
++
++    async def arun(self, *args: Any, **kwargs: Any) -> Any:
++        if not should_count_base_tool(self):
++            return await original_arun(self, *args, **kwargs)
++        start = time.perf_counter()
++        output = None
++        error = None
++        name = getattr(self, "name", type(self).__name__)
++        from p_object_runtime import semantic_tool_input
++
++        input_obj = semantic_tool_input(args, kwargs)
++        lookup = object_lookup(name, input_obj)
++        try:
++            reuse = False
++            if lookup is not None and P_OBJECT.mode == "memoize":
++                reuse = lookup.hit or await asyncio.to_thread(P_OBJECT.wait, lookup)
++            if reuse:
++                output = lookup.output
++            else:
++                output = await original_arun(self, *args, **kwargs)
++                if lookup is not None:
++                    P_OBJECT.commit(lookup, output)
++            return output
++        except Exception as exc:
++            error = f"{type(exc).__name__}: {exc}"
++            if lookup is not None:
++                P_OBJECT.abort(lookup)
++            raise
++        finally:
++            STATE.record_tool(
++                name,
++                time.perf_counter() - start,
++                "BaseTool.arun",
++                input_obj,
++                output if error is None else {"error": error},
++                object_metadata(lookup),
++            )
++
++    async def task_call(self) -> Any:
++        start = time.perf_counter()
++        output = None
++        error = None
++        name = getattr(self, "name", "task")
++        input_obj = {"args": list(self.args)}
++        lookup = object_lookup(name, input_obj)
++        try:
++            reuse = False
++            if lookup is not None and P_OBJECT.mode == "memoize":
++                reuse = lookup.hit or await asyncio.to_thread(P_OBJECT.wait, lookup)
++            if reuse:
++                output = lookup.output
++            else:
++                output = await original_task_call(self)
++                if lookup is not None:
++                    P_OBJECT.commit(lookup, output)
++            return output
++        except Exception as exc:
++            error = f"{type(exc).__name__}: {exc}"
++            if lookup is not None:
++                P_OBJECT.abort(lookup)
++            raise
++        finally:
++            if not getattr(self, "is_join", False):
++                STATE.record_tool(
++                    name,
++                    time.perf_counter() - start,
++                    "LLMCompiler.Task",
++                    input_obj,
++                    output if error is None else {"error": error},
++                    {
++                        "node_id": f"task:{self.idx}",
++                        "parent_id": (
++                            f"task:{next(iter(self.dependencies))}"
++                            if self.dependencies
++                            else ""
++                        ),
++                        "dependency_node_ids": [f"task:{idx}" for idx in self.dependencies],
++                        "dependency_count": len(self.dependencies),
++                        "is_join": bool(self.is_join),
++                        **object_metadata(lookup),
++                    },
++                )
++
++    def reflexion_run_tool(self, tool: Any, argument: Any) -> Any:
++        start = time.perf_counter()
++        output = None
++        error = None
++        name = getattr(tool, "name", type(tool).__name__)
++        input_obj = {"argument": argument}
++        lookup = object_lookup(name, input_obj)
++        try:
++            reuse = False
++            if lookup is not None and P_OBJECT.mode == "memoize":
++                reuse = lookup.hit or P_OBJECT.wait(lookup)
++            if reuse:
++                output = lookup.output
++            else:
++                output = original_reflexion_run_tool(self, tool, argument)
++                if lookup is not None:
++                    P_OBJECT.commit(lookup, output)
++            return output
++        except Exception as exc:
++            error = f"{type(exc).__name__}: {exc}"
++            if lookup is not None:
++                P_OBJECT.abort(lookup)
++            raise
++        finally:
++            STATE.record_tool(
++                name,
++                time.perf_counter() - start,
++                "Reflexion.run_tool",
++                input_obj,
++                output if error is None else {"error": error},
++                object_metadata(lookup),
++            )
++
++    BaseTool.run = run
++    BaseTool.arun = arun
++    Task.__call__ = task_call
++    ReflexionAgent.run_tool = reflexion_run_tool
++
++
++def _install_wolfram_budget_guard() -> None:
++    """A hard cap on real WolframAlpha network calls (for re-running the math cell).
++
++    Opt-in: only activates when the WOLFRAM_BUDGET_CAP env var is set (no
++    effect on other experiments). Since the campaign runs each arm as a
++    separate process (re-invoking agentbench_probe.py), a process-local
++    counter can't accumulate across arms -- a file-based counter plus flock
++    enforces a hard cap that crosses processes. math_tools.py's
++    WolframAlpha._direct_query is the only place a real network call
++    actually happens, so that is the one place wrapped here. Once the cap is
++    reached, a call returns a tool-error string immediately with no network
++    request at all (the agent treats it as a failed tool call and keeps
++    going -- no crash, and no further budget spent). Every call logs
++    success/failure and the running count to a jsonl file, used for in-band
++    "wolfram success rate" verification.
++    """
++    cap_str = os.environ.get("WOLFRAM_BUDGET_CAP", "").strip()
++    if not cap_str:
++        return
++    cap = int(cap_str)
++    counter_path = Path(
++        os.environ.get(
++            "WOLFRAM_BUDGET_COUNTER",
++            # REPO_ROOT here is this harness checkout's own root (see the
++            # module-level REPO_ROOT = parents[1] above); two more levels up
++            # reaches the overall repo root regardless of where this
++            # checkout itself is located (e.g. third_party/AgentBench).
++            str(REPO_ROOT.parents[1] / "results" / "raw" / "e9_t0_matrix" / "wolfram_budget" / "counter.txt"),
++        )
++    )
++    counter_path.parent.mkdir(parents=True, exist_ok=True)
++    log_path = counter_path.with_name(counter_path.stem + "_log.jsonl")
++
++    from src.tools.math_tools.math_tools import WolframAlpha
++
++    original_direct_query = WolframAlpha._direct_query
++
++    def guarded_direct_query(self: Any, query: str) -> str:
++        import fcntl
++
++        with counter_path.open("a+") as fh:
++            fcntl.flock(fh, fcntl.LOCK_EX)
++            try:
++                fh.seek(0)
++                text = fh.read().strip()
++                count_before = int(text) if text else 0
++                if count_before >= cap:
++                    with log_path.open("a", encoding="utf-8") as lf:
++                        lf.write(
++                            json.dumps(
++                                {
++                                    "ts": time.time(),
++                                    "agent_key": TRACE.agent_key if TRACE else "",
++                                    "action": "refused",
++                                    "count": count_before,
++                                    "cap": cap,
++                                    "query_preview": query[:80],
++                                },
++                                ensure_ascii=False,
++                            )
++                            + "\n"
++                        )
++                    return (
++                        f"WolframAlpha budget guard: cap={cap} reached (count={count_before}). "
++                        "Call refused, no network request made. Use the calculator tool instead."
++                    )
++                count = count_before + 1
++                fh.seek(0)
++                fh.truncate()
++                fh.write(str(count))
++                fh.flush()
++            finally:
++                fcntl.flock(fh, fcntl.LOCK_UN)
++
++        start = time.perf_counter()
++        ok = True
++        try:
++            result = original_direct_query(self, query)
++            if str(result).startswith(
++                ("Wolfram Alpha request failed", "Wolfram Alpha HTTP error", "Wolfram Alpha APPID is not configured")
++            ):
++                ok = False
++        except Exception as exc:  # original_direct_query already catches everything internally, but just in case.
++            result = f"Wolfram Alpha request failed (budget guard wrapper): {type(exc).__name__}: {exc}"
++            ok = False
++        with log_path.open("a", encoding="utf-8") as lf:
++            lf.write(
++                json.dumps(
++                    {
++                        "ts": time.time(),
++                        "agent_key": TRACE.agent_key if TRACE else "",
++                        "action": "called",
++                        "count": count,
++                        "cap": cap,
++                        "elapsed_s": time.perf_counter() - start,
++                        "ok": ok,
++                        "query_preview": query[:80],
++                    },
++                    ensure_ascii=False,
++                )
++                + "\n"
++            )
++        return result
++
++    WolframAlpha._direct_query = guarded_direct_query
++    print(f"[wolfram-budget-guard] cap={cap} counter={counter_path}", flush=True)
++
++
++def _install_object_source_patches() -> None:
++    """Memoize pure source fetches while preserving benchmark environment state."""
++
++    if P_OBJECT is None:
++        return
++
++    from src.tools.hotpotqa_tools.wikipedia import DocstoreExplorer
++    from src.agents.LLMCompiler.configs.hotpotqa.tools import (
++        DocstoreExplorer as CompilerDocstoreExplorer,
++    )
++    original_search = DocstoreExplorer.search
++    original_asearch = DocstoreExplorer.asearch
++    original_compiler_search = CompilerDocstoreExplorer.search
++
++    def lookup_input(explorer: Any, term: Any) -> dict[str, Any]:
++        return {
++            "term": str(term),
++            "char_limit": explorer.char_limit,
++            "one_sentence": bool(explorer.one_sentence),
++            "top_k_results": getattr(explorer.docstore, "top_k_results", None),
++        }
++
++    def restore(explorer: Any, payload: dict[str, Any]) -> Any:
++        explorer.document = copy.deepcopy(payload.get("document"))
++        return payload.get("result")
++
++    def record(
++        lookup: Any,
++        elapsed: float,
++        source_executed: bool,
++        input_obj: Any,
++        subtype: str = "docstore_search",
++        source_wait_s: float = 0.0,
++        source_service_s: float = 0.0,
++    ) -> None:
++        metadata = {
++            **lookup.metadata(),
++            "p_object_source_executed": source_executed,
++            "p_object_source_wait_s": source_wait_s,
++            "p_object_source_service_s": source_service_s,
++            "source_fetch_concurrency": SOURCE_FETCH_CONCURRENCY,
++            **object_summary(input_obj, "input"),
++        }
++        if TRACE is None:
++            event = {
++                "kind": "object",
++                "subtype": subtype,
++                "elapsed_s": elapsed,
++                **metadata,
++            }
++        else:
++            event = TRACE.event(
++                "object",
++                subtype,
++                elapsed,
++                source="DocstoreExplorer",
++                **STATE.sample_metadata(),
++                **metadata,
++            )
++        STATE.events.append(event)
++
++    def search(explorer: Any, term: str) -> Any:
++        input_obj = lookup_input(explorer, term)
++        lookup = P_OBJECT.lookup(TRACE.task if TRACE else "hotpotqa", "docstore_search", input_obj)
++        start = time.perf_counter()
++        source_executed = False
++        source_wait_s = 0.0
++        source_service_s = 0.0
++        try:
++            reuse = P_OBJECT.mode == "memoize" and (lookup.hit or P_OBJECT.wait(lookup))
++            if reuse:
++                return restore(explorer, lookup.output)
++            source_executed = True
++            if SOURCE_FETCH_SEMAPHORE is None:
++                source_start = time.perf_counter()
++                result = original_search(explorer, term)
++                source_service_s = time.perf_counter() - source_start
++            else:
++                wait_start = time.perf_counter()
++                with SOURCE_FETCH_SEMAPHORE:
++                    source_wait_s = time.perf_counter() - wait_start
++                    source_start = time.perf_counter()
++                    result = original_search(explorer, term)
++                    source_service_s = time.perf_counter() - source_start
++            P_OBJECT.commit(
++                lookup,
++                {"result": result, "document": copy.deepcopy(explorer.document)},
++            )
++            return result
++        except Exception:
++            P_OBJECT.abort(lookup)
++            raise
++        finally:
++            record(
++                lookup,
++                time.perf_counter() - start,
++                source_executed,
++                input_obj,
++                source_wait_s=source_wait_s,
++                source_service_s=source_service_s,
++            )
++
++    async def asearch(explorer: Any, term: str) -> Any:
++        input_obj = lookup_input(explorer, term)
++        lookup = P_OBJECT.lookup(TRACE.task if TRACE else "hotpotqa", "docstore_search", input_obj)
++        start = time.perf_counter()
++        source_executed = False
++        source_wait_s = 0.0
++        source_service_s = 0.0
++        try:
++            reuse = P_OBJECT.mode == "memoize" and (
++                lookup.hit or await asyncio.to_thread(P_OBJECT.wait, lookup)
++            )
++            if reuse:
++                return restore(explorer, lookup.output)
++            source_executed = True
++            if SOURCE_FETCH_SEMAPHORE is None:
++                source_start = time.perf_counter()
++                result = await original_asearch(explorer, term)
++                source_service_s = time.perf_counter() - source_start
++            else:
++                wait_start = time.perf_counter()
++                await asyncio.to_thread(SOURCE_FETCH_SEMAPHORE.acquire)
++                source_wait_s = time.perf_counter() - wait_start
++                try:
++                    source_start = time.perf_counter()
++                    result = await original_asearch(explorer, term)
++                    source_service_s = time.perf_counter() - source_start
++                finally:
++                    SOURCE_FETCH_SEMAPHORE.release()
++            P_OBJECT.commit(
++                lookup,
++                {"result": result, "document": copy.deepcopy(explorer.document)},
++            )
++            return result
++        except Exception:
++            P_OBJECT.abort(lookup)
++            raise
++        finally:
++            record(
++                lookup,
++                time.perf_counter() - start,
++                source_executed,
++                input_obj,
++                source_wait_s=source_wait_s,
++                source_service_s=source_service_s,
++            )
++
++    DocstoreExplorer.search = search
++    DocstoreExplorer.asearch = asearch
++
++    def compiler_search(explorer: Any, term: str) -> Any:
++        input_obj = {
++            "term": str(term),
++            "char_limit": explorer.char_limit,
++            "one_sentence": bool(explorer.one_sentence),
++            "top_k_results": getattr(explorer.docstore, "top_k_results", None),
++        }
++        lookup = P_OBJECT.lookup(
++            TRACE.task if TRACE else "hotpotqa",
++            "llmcompiler_docstore_search",
++            input_obj,
++        )
++        start = time.perf_counter()
++        source_executed = False
++        source_wait_s = 0.0
++        source_service_s = 0.0
++        try:
++            reuse = P_OBJECT.mode == "memoize" and (lookup.hit or P_OBJECT.wait(lookup))
++            if reuse:
++                explorer.documents.update(copy.deepcopy(lookup.output["documents_delta"]))
++                return lookup.output["result"]
++            source_executed = True
++            before = dict(explorer.documents)
++            if SOURCE_FETCH_SEMAPHORE is None:
++                source_start = time.perf_counter()
++                result = original_compiler_search(explorer, term)
++                source_service_s = time.perf_counter() - source_start
++            else:
++                wait_start = time.perf_counter()
++                with SOURCE_FETCH_SEMAPHORE:
++                    source_wait_s = time.perf_counter() - wait_start
++                    source_start = time.perf_counter()
++                    result = original_compiler_search(explorer, term)
++                    source_service_s = time.perf_counter() - source_start
++            delta = {
++                key: copy.deepcopy(value)
++                for key, value in explorer.documents.items()
++                if key not in before or before[key] != value
++            }
++            P_OBJECT.commit(
++                lookup,
++                {"result": result, "documents_delta": delta},
++            )
++            return result
++        except Exception:
++            P_OBJECT.abort(lookup)
++            raise
++        finally:
++            record(
++                lookup,
++                time.perf_counter() - start,
++                source_executed,
++                input_obj,
++                "llmcompiler_docstore_search",
++                source_wait_s,
++                source_service_s,
++            )
++
++    CompilerDocstoreExplorer.search = compiler_search
++
++
++def _install_sample_boundary_patches() -> None:
++    from src.agents.LATS.hotpotqa.environment import HotpotWikiEnv
++
++    original_reset = HotpotWikiEnv.reset
++
++    def reset(environment: Any, question: str, answer: str) -> Any:
++        STATE.begin_sample(question)
++        return original_reset(environment, question, answer)
++
++    HotpotWikiEnv.reset = reset
++
++
++def _install_lats_graph_patches() -> None:
++    import importlib
++
++    node_seq = {"value": 0}
++    for module_name in (
++        "src.agents.LATS.hotpotqa.search",
++        "src.agents.LATS.webshop.search",
++        "src.agents.LATS.math.search",
++        "src.agents.LATS.humaneval.search",
++    ):
++        module = importlib.import_module(module_name)
++        node_cls = module.Node
++        original_init = node_cls.__init__
++
++        def init(self, *args: Any, __original=original_init, __module=module_name, **kwargs: Any) -> None:
++            __original(self, *args, **kwargs)
++            node_seq["value"] += 1
++            node_id = f"lats_node:{node_seq['value']}"
++            self._trace_node_id = node_id
++            parent = getattr(self, "parent", None)
++            parent_id = getattr(parent, "_trace_node_id", "") if parent is not None else ""
++            if TRACE is not None:
++                STATE.events.append(
++                    TRACE.event(
++                        "control",
++                        "dag_node",
++                        0.0,
++                        node_id=node_id,
++                        parent_id=parent_id,
++                        dependency_node_ids=[parent_id] if parent_id else [],
++                        dependency_count=1 if parent_id else 0,
++                        branch_depth=int(getattr(self, "depth", 0) or 0),
++                        source_module=__module,
++                    )
++                )
++
++        node_cls.__init__ = init
++
++
++def _write_row(
++    args: argparse.Namespace,
++    elapsed: float,
++    status: str,
++    error: str | None,
++    benchmark_result: dict[str, Any] | None,
++) -> None:
++    output_path = Path(args.output_csv)
++    output_path.parent.mkdir(parents=True, exist_ok=True)
++    p_object_events = [event for event in STATE.events if event.get("p_object_eligible") is True]
++    quality = dict(benchmark_result or {})
++    quality_samples = int(quality.get("quality_samples", 0) or 0)
++    quality_pass_count = int(quality.get("quality_pass_count", 0) or 0)
++    quality_score_sum = float(quality.get("quality_score_sum", 0.0) or 0.0)
++    row = {
++        "agent_key": args.agent,
++        "backend": args.backend_label,
++        "config": args.config,
++        "model": args.model_label,
++        "samples": args.samples_label,
++        "experiment_run": args.experiment_run,
++        "status": status,
++        "elapsed_s": elapsed,
++        "llm_calls": STATE.llm_calls,
++        "llm_stream_calls": STATE.llm_stream_calls,
++        "llm_invoke_calls": STATE.llm_invoke_calls,
++        "llm_async_calls": STATE.llm_async_calls,
++        "tool_calls_all": STATE.tool_calls,
++        "external_tool_calls": STATE.external_tool_calls,
++        "finish_or_reset_tool_calls": STATE.finish_tool_calls,
++        "llm_time_s": STATE.llm_time_s,
++        "tool_time_s": STATE.tool_time_s,
++        "prompt_tokens": STATE.prompt_tokens,
++        "completion_tokens": STATE.completion_tokens,
++        "cached_prompt_tokens": STATE.cached_prompt_tokens,
++        "p_object_mode": args.p_object_mode,
++        "p_object_eligible_calls": len(p_object_events),
++        "p_object_hits": sum(event.get("p_object_hit") is True for event in p_object_events),
++        "p_object_pending_matches": sum(
++            event.get("p_object_pending_match") is True for event in p_object_events
++        ),
++        "p_object_reused_calls": sum(
++            event.get("p_object_reused") is True for event in p_object_events
++        ),
++        "p_object_source_executions": sum(
++            event.get("p_object_source_executed") is True for event in p_object_events
++        ),
++        "source_fetch_concurrency": SOURCE_FETCH_CONCURRENCY,
++        "p_object_lookup_ms": sum(float(event.get("p_object_lookup_ns", 0) or 0) for event in p_object_events)
++        / 1.0e6,
++        "p_object_wait_ms": sum(float(event.get("p_object_wait_ns", 0) or 0) for event in p_object_events)
++        / 1.0e6,
++        "canonical_prefix_mode": args.canonical_prefix_mode,
++        "canonical_prefix_calls": STATE.canonical_prefix_calls,
++        "canonical_prefix_applied_calls": STATE.canonical_prefix_applied_calls,
++        "canonical_prefix_active_objects": STATE.canonical_prefix_active_objects,
++        "canonical_prefix_replacements": STATE.canonical_prefix_replacements,
++        "canonical_prefix_fallback_calls": STATE.canonical_prefix_fallback_calls,
++        "llm_error_calls": STATE.llm_error_calls,
++        "quality_samples": quality_samples,
++        "quality_pass_count": quality_pass_count,
++        "quality_accuracy": quality_pass_count / quality_samples if quality_samples else "",
++        "quality_score_sum": quality_score_sum,
++        "quality_score_mean": quality_score_sum / quality_samples if quality_samples else "",
++        "quality_latency_sum_s": float(quality.get("quality_latency_sum_s", 0.0) or 0.0),
++        "error": error or "",
++    }
++    exists = output_path.exists()
++    fieldnames = list(row.keys())
++    if exists:
++        with output_path.open(newline="", encoding="utf-8") as existing:
++            fieldnames = next(csv.reader(existing), fieldnames)
++    with output_path.open("a", newline="", encoding="utf-8") as f:
++        writer = csv.DictWriter(f, fieldnames=fieldnames, extrasaction="ignore")
++        if not exists:
++            writer.writeheader()
++        writer.writerow(row)
++
++    events_path = output_path.with_suffix(".events.jsonl")
++    with events_path.open("a", encoding="utf-8") as f:
++        for event in STATE.events:
++            event = {
++                "agent_key": args.agent,
++                "experiment_run": args.experiment_run,
++                "samples": args.samples_label,
++                **event,
++            }
++            f.write(json.dumps(event, ensure_ascii=False) + "\n")
++
++
++def main() -> int:
++    global CANONICAL_PREFIX, P_OBJECT, REPLAY_OUTPUT, REQUEST_SEED_BASE
++    global SOURCE_FETCH_CONCURRENCY, SOURCE_FETCH_SEMAPHORE, TRACE
++
++    parser = argparse.ArgumentParser()
++    parser.add_argument("--agent", required=True)
++    parser.add_argument("--config", required=True)
++    parser.add_argument("--output-csv", required=True)
++    parser.add_argument("--backend-label", default="B1_vLLM")
++    parser.add_argument("--model-label", default="")
++    parser.add_argument("--samples-label", default="")
++    parser.add_argument("--experiment-run", type=int, default=1)
++    parser.add_argument("--p-object-mode", choices=["off", "observe", "memoize"], default="off")
++    parser.add_argument(
++        "--canonical-prefix-mode",
++        choices=["off", "control", "canonical"],
++        default="off",
++    )
++    parser.add_argument("--replay-output", default="")
++    parser.add_argument("--request-seed-base", type=int, default=-1)
++    parser.add_argument("--sample-start", type=int, default=-1)
++    parser.add_argument("--benchmark-trace-output", default="")
++    parser.add_argument("--source-fetch-concurrency", type=int, default=0)
++    parser.add_argument("--print-log", action="store_true")
++    args = parser.parse_args()
++
++    TRACE = EventBuilder(args.agent, args.backend_label)
++    REPLAY_OUTPUT = Path(args.replay_output) if args.replay_output else None
++    REQUEST_SEED_BASE = args.request_seed_base if args.request_seed_base >= 0 else None
++    SOURCE_FETCH_CONCURRENCY = max(0, args.source_fetch_concurrency)
++    SOURCE_FETCH_SEMAPHORE = (
++        threading.Semaphore(SOURCE_FETCH_CONCURRENCY)
++        if SOURCE_FETCH_CONCURRENCY > 0
++        else None
++    )
++    CANONICAL_PREFIX = CanonicalPrefixRuntime(args.canonical_prefix_mode)
++    if args.p_object_mode != "off":
++        from p_object_runtime import PObjectRuntime
++
++        P_OBJECT = PObjectRuntime(args.p_object_mode)
++
++    os.environ.setdefault("OPENAI_API_KEY", "EMPTY")
++    os.environ.setdefault("LANGSMITH_TRACING", "false")
++
++    _install_wikipedia_user_agent_patch()
++    _install_llm_patches()
++    _install_tool_patches()
++    _install_wolfram_budget_guard()
++    _install_sample_boundary_patches()
++    _install_object_source_patches()
++    _install_lats_graph_patches()
++
++    import agent_bench
++
++    bench_args = argparse.Namespace(agent=args.agent, config=args.config, print_log=args.print_log)
++    cli_overrides: dict[str, Any] = {"print_log": args.print_log}
++    if args.sample_start >= 0:
++        cli_overrides["sample_start"] = args.sample_start
++    if args.benchmark_trace_output:
++        cli_overrides.update(
++            {"save_trace": True, "trace_path": args.benchmark_trace_output}
++        )
++    start = time.perf_counter()
++    status = "ok"
++    error = None
++    benchmark_result: dict[str, Any] | None = None
++    try:
++        benchmark_result = agent_bench.main(
++            bench_args,
++            cli_overrides=cli_overrides,
++        )
++    except SystemExit as exc:
++        status = f"system_exit_{exc.code}"
++        error = str(exc)
++    except Exception as exc:  # keep partial counters for debugging failed official runs
++        status = "error"
++        error = f"{type(exc).__name__}: {exc}"
++        raise
++    finally:
++        _write_row(args, time.perf_counter() - start, status, error, benchmark_result)
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/scripts/test_p_object_runtime.py b/scripts/test_p_object_runtime.py
+new file mode 100644
+index 0000000..207ff90
+--- /dev/null
++++ b/scripts/test_p_object_runtime.py
+@@ -0,0 +1,141 @@
++#!/usr/bin/env python3
++
++from __future__ import annotations
++
++import unittest
++import threading
++import time
++
++from p_object_runtime import PObjectRuntime, semantic_tool_input
++from trace_utils import stable_serialize
++
++
++class FakeDirectory:
++    def __init__(self) -> None:
++        self.keys: set[tuple[int, int]] = set()
++
++    def process(self, lo, hi, sequence, update, erase):
++        key = (int(lo[0]), int(hi[0]))
++        hit = key in self.keys
++        self.keys.add(key)
++        return {"hits": int(hit)}
++
++
++def make_runtime(mode: str) -> PObjectRuntime:
++    runtime = object.__new__(PObjectRuntime)
++    runtime.mode = mode
++    runtime.directory = FakeDirectory()
++    runtime.outputs = {}
++    runtime.pending = {}
++    runtime.sequence = 0
++    runtime._lock = threading.Lock()
++    return runtime
++
++
++class SemanticToolInputTest(unittest.TestCase):
++    def test_runtime_callbacks_do_not_change_key(self) -> None:
++        first = semantic_tool_input(
++            ("Scott Derrickson",),
++            {"callbacks": object(), "config": {"metadata": {"run": 1}}},
++        )
++        second = semantic_tool_input(
++            ("Scott Derrickson",),
++            {"callbacks": object(), "config": {"metadata": {"run": 2}}},
++        )
++        self.assertEqual(stable_serialize(first), stable_serialize(second))
++        self.assertEqual(first, "Scott Derrickson")
++
++    def test_langchain_run_identifiers_do_not_change_key(self) -> None:
++        first = semantic_tool_input(
++            ("same expression",),
++            {"run_id": "run-a", "run_name": "tool-a", "tool_call_id": "call-a"},
++        )
++        second = semantic_tool_input(
++            ("same expression",),
++            {"run_id": "run-b", "run_name": "tool-b", "tool_call_id": "call-b"},
++        )
++        self.assertEqual(first, second)
++        self.assertEqual(first, "same expression")
++
++    def test_semantic_keyword_argument_is_retained(self) -> None:
++        value = semantic_tool_input((), {"query": "Ed Wood", "callbacks": object()})
++        self.assertEqual(value, {"args": [], "kwargs": {"query": "Ed Wood"}})
++
++    def test_multiple_positional_arguments_are_retained(self) -> None:
++        value = semantic_tool_input(("A", "B"), {"metadata": {"trace": 1}})
++        self.assertEqual(value, {"args": ["A", "B"], "kwargs": {}})
++
++
++class PObjectPendingTest(unittest.TestCase):
++    def test_identical_inflight_call_waits_for_first_output(self) -> None:
++        runtime = make_runtime("memoize")
++        owner = runtime.lookup("hotpotqa", "docstore_search", "same query")
++        follower = runtime.lookup("hotpotqa", "docstore_search", "same query")
++
++        self.assertFalse(owner.hit)
++        self.assertFalse(owner.pending_match)
++        self.assertTrue(follower.pending_match)
++
++        result: list[bool] = []
++        waiter = threading.Thread(target=lambda: result.append(runtime.wait(follower)))
++        waiter.start()
++        runtime.commit(owner, {"answer": "cached"})
++        waiter.join(timeout=1.0)
++
++        self.assertFalse(waiter.is_alive())
++        self.assertEqual(result, [True])
++        self.assertTrue(follower.reused)
++        self.assertEqual(follower.output, {"answer": "cached"})
++
++    def test_aborted_owner_releases_follower_without_reuse(self) -> None:
++        runtime = make_runtime("memoize")
++        owner = runtime.lookup("hotpotqa", "docstore_search", "same query")
++        follower = runtime.lookup("hotpotqa", "docstore_search", "same query")
++
++        runtime.abort(owner)
++        self.assertFalse(runtime.wait(follower))
++        self.assertFalse(follower.reused)
++
++    def test_stuck_owner_does_not_hang_follower_forever(self) -> None:
++        """Regression test: even if owner never calls commit() or abort() and
++        hangs forever (e.g. a tool call stuck in an external API call with no
++        timeout), follower's wait() must not block indefinitely -- it must
++        return False after its timeout, so the caller can fall back to
++        running it directly (agentbench_probe.py's run/arun wrappers already
++        do this: if wait() is False, they run it themselves)."""
++        runtime = make_runtime("memoize")
++        owner = runtime.lookup("math", "wolframalpha", "same query")
++        follower = runtime.lookup("math", "wolframalpha", "same query")
++        self.assertTrue(follower.pending_match)
++
++        # Never call commit/abort on owner -- simulates "an external call that never responds."
++        start = time.perf_counter()
++        result = runtime.wait(follower, timeout=0.2)
++        elapsed = time.perf_counter() - start
++
++        self.assertFalse(result)
++        self.assertFalse(follower.reused)
++        self.assertLess(elapsed, 1.0, "regression if this blocked far longer than the timeout")
++        self.assertGreaterEqual(elapsed, 0.2)
++
++    def test_state_epoch_prevents_stale_reuse(self) -> None:
++        runtime = make_runtime("memoize")
++        first = runtime.lookup(
++            "hotpotqa", "docstore_search", "same query", state_epoch="snapshot-a"
++        )
++        runtime.commit(first, "result-a")
++
++        same_epoch = runtime.lookup(
++            "hotpotqa", "docstore_search", "same query", state_epoch="snapshot-a"
++        )
++        changed_epoch = runtime.lookup(
++            "hotpotqa", "docstore_search", "same query", state_epoch="snapshot-b"
++        )
++
++        self.assertTrue(same_epoch.hit)
++        self.assertEqual(same_epoch.output, "result-a")
++        self.assertFalse(changed_epoch.hit)
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/scripts/test_wolfram_budget_guard.py b/scripts/test_wolfram_budget_guard.py
+new file mode 100644
+index 0000000..0cd99ac
+--- /dev/null
++++ b/scripts/test_wolfram_budget_guard.py
+@@ -0,0 +1,96 @@
++#!/usr/bin/env python3
++"""_install_wolfram_budget_guard() regression test (for the math budget campaign).
++
++No real WolframAlpha network calls: first swaps WolframAlpha._direct_query
++itself for a fake (counting-only) function, then installs
++_install_wolfram_budget_guard() to verify the real code path wrapping that
++fake function (counter file + flock + no network call at all once the cap
++is exceeded). Installs the guard twice while keeping the same counter
++file, to simulate accumulation across multiple processes (as if it were a
++new "process" each time).
++"""
++from __future__ import annotations
++
++import json
++import os
++import sys
++from pathlib import Path
++
++import pytest
++
++sys.path.insert(0, str(Path(__file__).resolve().parent))
++
++import agentbench_probe as probe  # noqa: E402
++from src.tools.math_tools.math_tools import WolframAlpha  # noqa: E402
++
++
++@pytest.fixture()
++def fake_direct_query(monkeypatch):
++    calls: list[str] = []
++
++    def fake(self, query: str) -> str:
++        calls.append(query)
++        return f"fake answer for {query}"
++
++    monkeypatch.setattr(WolframAlpha, "_direct_query", fake)
++    return calls
++
++
++def test_cap_blocks_further_calls_without_hitting_original(tmp_path, fake_direct_query, monkeypatch):
++    counter_path = tmp_path / "counter.txt"
++    monkeypatch.setenv("WOLFRAM_BUDGET_CAP", "3")
++    monkeypatch.setenv("WOLFRAM_BUDGET_COUNTER", str(counter_path))
++
++    probe._install_wolfram_budget_guard()
++
++    wa = WolframAlpha.__new__(WolframAlpha)
++    results = [wa._direct_query(f"query-{i}") for i in range(5)]
++
++    assert fake_direct_query == ["query-0", "query-1", "query-2"], "once past the cap (3), the original (fake) function must never be called at all"
++    assert results[0] == "fake answer for query-0"
++    assert results[2] == "fake answer for query-2"
++    assert "budget guard" in results[3]
++    assert "budget guard" in results[4]
++    assert counter_path.read_text().strip() == "3"
++
++    log_path = counter_path.with_name(counter_path.stem + "_log.jsonl")
++    records = [json.loads(line) for line in log_path.read_text().splitlines()]
++    assert [r["action"] for r in records] == ["called", "called", "called", "refused", "refused"]
++    assert all(r["ok"] for r in records if r["action"] == "called")
++
++
++def test_counter_persists_across_reinstall(tmp_path, monkeypatch):
++    """Even if one process never uses up the whole cap, it must still
++    accumulate across multiple arms (= multiple processes) -- reinstalling
++    the guard simulates a "new process." The counter file must survive
++    (since it's file-based) and continue from whatever value the previous
++    process left."""
++    counter_path = tmp_path / "counter.txt"
++    monkeypatch.setenv("WOLFRAM_BUDGET_CAP", "4")
++    monkeypatch.setenv("WOLFRAM_BUDGET_COUNTER", str(counter_path))
++
++    calls_p1: list[str] = []
++    monkeypatch.setattr(WolframAlpha, "_direct_query", lambda self, q: calls_p1.append(q) or "ok")
++    probe._install_wolfram_budget_guard()
++    wa = WolframAlpha.__new__(WolframAlpha)
++    wa._direct_query("a")
++    wa._direct_query("b")
++    assert counter_path.read_text().strip() == "2"
++
++    # Simulate a new "process": reset _direct_query back to its (fake)
++    # original state and reinstall the guard.
++    calls_p2: list[str] = []
++    monkeypatch.setattr(WolframAlpha, "_direct_query", lambda self, q: calls_p2.append(q) or "ok")
++    probe._install_wolfram_budget_guard()
++    wa2 = WolframAlpha.__new__(WolframAlpha)
++    r3 = wa2._direct_query("c")  # count=3, still under the cap (4)
++    r4 = wa2._direct_query("d")  # count=4, reaches the cap, but this call itself is still allowed (>= isn't checked until just past the cap)
++    r5 = wa2._direct_query("e")  # count already 4 >= cap 4 -> refused
++
++    assert calls_p2 == ["c", "d"]
++    assert "budget guard" in r5
++    assert counter_path.read_text().strip() == "4"
++
++
++if __name__ == "__main__":
++    raise SystemExit(pytest.main([__file__, "-v"]))

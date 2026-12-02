@@ -1,0 +1,80 @@
+{
+ "description": "opt_placement_table energy model: mapped netlist (TT 0.8 V 25 C, 2.25 ns run) simulated with VCS, toggles (SAIF) into PrimeTime PX",
+ "clock_mhz": 444.44,
+ "clock_period_ns": 2.25,
+ "idle_power_mw": 3.834,
+ "idle_power_range_mw": [
+  3.627,
+  4.041
+ ],
+ "idle_power_states_mw": {
+  "idle": 3.627,
+  "idle_busy": 4.041
+ },
+ "leakage_power_mw": 0.2423,
+ "idle_energy_per_cycle_pj": 8.627,
+ "idle_dynamic_energy_per_cycle_pj": 8.081,
+ "request_energy_pj": {
+  "LOOKUP_HIT": 91.36,
+  "LOOKUP_MISS": 87.31,
+  "INSERT_FREE": 116.48,
+  "INSERT_VICTIM": 123.57,
+  "INSERT_FAIL": 87.31,
+  "FILL_START_FREE": 116.7,
+  "FILL_START_VICTIM": 123.57,
+  "FILL_START_FAIL": 87.31,
+  "FILL_COMMIT": 124.83,
+  "PROMOTE": 125.6,
+  "DEMOTE": 124.24,
+  "EVICT": 124.37,
+  "REF_INC": 124.7,
+  "REF_DEC": 124.47,
+  "VER_BUMP": 124.47,
+  "ERR": 87.31,
+  "INSERT_DUP": 91.36,
+  "FILL_START_DUP": 91.36
+ },
+ "followup_energy_pj": {
+  "REF_INC_after_LOOKUP": 109.38,
+  "REF_DEC_after_REF_INC": 82.8,
+  "LOOKUP_HIT_after_LOOKUP": 73.8
+ },
+ "borrowed": {
+  "FILL_START_VICTIM": "same as INSERT_VICTIM (only the state bits differ)",
+  "FILL_START_FAIL": "same as INSERT_FAIL (no write)",
+  "INSERT_DUP": "taken as LOOKUP_HIT (hit, error, no write)",
+  "FILL_START_DUP": "taken as LOOKUP_HIT (hit, error, no write)"
+ },
+ "formula": "P_avg[mW] = idle_power_mw + sum_k(N_k * request_energy_pj[k]) * 1e-9 / T[s]",
+ "checks": {
+  "mixed": {
+   "cycles": 8052,
+   "requests": 4096,
+   "measured_pj": 532639.8,
+   "predicted_pj": 522405.3,
+   "error_pct": -1.92,
+   "avg_power_mw": 29.4,
+   "energy_per_request_pj": 113.1
+  },
+  "sparse": {
+   "cycles": 62244,
+   "requests": 1024,
+   "measured_pj": 649127.1,
+   "predicted_pj": 649125.6,
+   "error_pct": -0.0,
+   "avg_power_mw": 4.635,
+   "energy_per_request_pj": 109.6
+  },
+  "chain": {
+   "cycles": 4099,
+   "requests": 4095,
+   "measured_pj": 423324.2,
+   "predicted_pj": 500183.5,
+   "error_pct": 18.16,
+   "avg_power_mw": 45.9,
+   "energy_per_request_pj": 94.7,
+   "predicted_with_followups_pj": 422392.1,
+   "error_with_followups_pct": -0.22
+  }
+ }
+}

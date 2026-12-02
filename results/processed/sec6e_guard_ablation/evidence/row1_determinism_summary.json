@@ -1,0 +1,214 @@
+{
+ "cells": 32,
+ "paper_csv_diffs": [],
+ "classes": [
+  {
+   "class_rank": 1,
+   "class": "Pure lookup",
+   "reads": 10608,
+   "hits": 8563,
+   "mism": 0,
+   "ver": 8563,
+   "cells": 11,
+   "poisoned_pct": 0.0
+  },
+  {
+   "class_rank": 2,
+   "class": "Pure compute",
+   "reads": 954,
+   "hits": 476,
+   "mism": 0,
+   "ver": 476,
+   "cells": 8,
+   "poisoned_pct": 0.0
+  },
+  {
+   "class_rank": 3,
+   "class": "External service",
+   "reads": 483,
+   "hits": 355,
+   "mism": 22,
+   "ver": 333,
+   "cells": 3,
+   "poisoned_pct": 6.2
+  },
+  {
+   "class_rank": 4,
+   "class": "Corpus retrieval",
+   "reads": 182,
+   "hits": 31,
+   "mism": 19,
+   "ver": 12,
+   "cells": 4,
+   "poisoned_pct": 61.3
+  },
+  {
+   "class_rank": 5,
+   "class": "Stateful / mutating",
+   "reads": 2286,
+   "hits": 900,
+   "mism": 205,
+   "ver": 695,
+   "cells": 2,
+   "poisoned_pct": 22.8
+  },
+  {
+   "class_rank": 6,
+   "class": "LLM-authored code",
+   "reads": 55,
+   "hits": 4,
+   "mism": 4,
+   "ver": 0,
+   "cells": 2,
+   "poisoned_pct": 100.0
+  },
+  {
+   "class_rank": 7,
+   "class": "LLM generate",
+   "reads": 27,
+   "hits": 1,
+   "mism": 1,
+   "ver": 0,
+   "cells": 2,
+   "poisoned_pct": 100.0
+  }
+ ],
+ "argument_only_cache_all_tools": {
+  "hits": 10330,
+  "poisoned_serves": 251
+ },
+ "nondeterministic_cells_with_hits(class3-7)": [
+  [
+   "docstore_search",
+   "hotpotqa",
+   0,
+   209,
+   0.0
+  ],
+  [
+   "search",
+   "HotpotQA",
+   22,
+   125,
+   17.6
+  ],
+  [
+   "WolframAlpha",
+   "math",
+   0,
+   21,
+   0.0
+  ],
+  [
+   "Wikipedia_RAG_Search_Tool",
+   "bamboogle",
+   8,
+   9,
+   88.9
+  ],
+  [
+   "Wikipedia_RAG_Search_Tool",
+   "musique",
+   6,
+   6,
+   100.0
+  ],
+  [
+   "Wikipedia_RAG_Search_Tool",
+   "2wiki",
+   5,
+   16,
+   31.2
+  ],
+  [
+   "bash",
+   "SWE-bench Lite",
+   205,
+   900,
+   22.8
+  ],
+  [
+   "Python_Code_Generator_Tool",
+   "gameof24",
+   4,
+   4,
+   100.0
+  ],
+  [
+   "Generalist_Solution_Generator_Tool",
+   "gameof24",
+   1,
+   1,
+   100.0
+  ]
+ ],
+ "poisoning_cells_range_pct": [
+  17.6,
+  100.0
+ ],
+ "poisoning_cells_first_mismatch_hit_index": [
+  [
+   "search",
+   "HotpotQA",
+   37,
+   125
+  ],
+  [
+   "Wikipedia_RAG_Search_Tool",
+   "bamboogle",
+   1,
+   9
+  ],
+  [
+   "Wikipedia_RAG_Search_Tool",
+   "musique",
+   1,
+   6
+  ],
+  [
+   "Wikipedia_RAG_Search_Tool",
+   "2wiki",
+   3,
+   16
+  ],
+  [
+   "bash",
+   "SWE-bench Lite",
+   8,
+   900
+  ],
+  [
+   "Python_Code_Generator_Tool",
+   "gameof24",
+   1,
+   4
+  ],
+  [
+   "Generalist_Solution_Generator_Tool",
+   "gameof24",
+   1,
+   1
+  ]
+ ],
+ "semantic_allowlist_class1_2": {
+  "tools_cells": 19,
+  "reads": 11562,
+  "hits": 9039,
+  "mismatch": 0
+ },
+ "safetools_by_profiling": {
+  "allowlisted_cells": 21,
+  "excluded_cells": 7,
+  "served_hits": 9269,
+  "poisoned_serves": 0,
+  "verified_hits_forgone_by_exclusion": 810,
+  "poisoned_serves_blocked": 251
+ },
+ "lats_search_raw_crosscheck": {
+  "files": 15,
+  "reads": 169,
+  "hits": 125,
+  "mismatch": 22,
+  "poisoned_pct": 17.6
+ }
+}

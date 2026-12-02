@@ -1,0 +1,13 @@
+question,source,n,same_task,other_task,identical,different
+Fig11 hit locality,hotpot_observe_reflag lats_hotpotqa,70,70,0,,
+Fig11 hit locality,hotpot_observe_reflag llmcompiler_hotpotqa [task from log],22,19,3,,
+Fig11 hit locality,AB-MCTS v2 (7/20 set),209,209,0,,
+Fig11 hit locality,AB-MCTS 7/25 set [baseline_r5:f581bc42:task1->task4],596,595,1,,
+repeat locality,july26 capture lats,160,160,0,,
+repeat locality,july26 capture abmcts,54,54,0,,
+within-task identity,AB-MCTS baseline (7/25 set),623,,,595,28
+within-task identity,AB-MCTS baseline v2 (7/20 set),209,,,209,0
+within-task identity,LLMCompiler baseline (search),51,,,51,0
+within-task identity,july26 capture lats,157,,,157,0
+within-task identity,july26 capture abmcts,54,,,54,0
+within-task identity,TOTAL (baseline arms),1094,,,1066,28

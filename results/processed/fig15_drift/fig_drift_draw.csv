@@ -1,0 +1,10 @@
+order,group,change,workload,reads,untracked_valid_hit_pct,untracked_stale_hit_pct,untracked_hit_pct,untracked_stale_share_of_hits_pct,epochs_hit_pct,epochs_stale_pct,label_untracked_hit,label_epochs_hit,setting
+1,τ-bench,Other sessions,order,2710,21.55,42.10,63.65,66.14,55.20,0.00,64,55,"S1 shared DB, 2pt, seeds 0-4, airline+retail; untracked = P1, epochs = ST-full[record]; tools: get_order_details"
+2,τ-bench,Other sessions,user,1400,48.79,18.71,67.50,27.72,58.21,0.00,68,58,"S1 shared DB, 2pt, seeds 0-4, airline+retail; untracked = P1, epochs = ST-full[record]; tools: get_user_details"
+3,τ-bench,Other sessions,booking,1150,33.65,15.04,48.70,30.89,38.96,0.00,49,39,"S1 shared DB, 2pt, seeds 0-4, airline+retail; untracked = P1, epochs = ST-full[record]; tools: get_reservation_details"
+4,τ-bench,Other sessions,product,980,58.16,0.00,58.16,0.00,78.57,0.00,58,79,"S1 shared DB, 2pt, seeds 0-4, airline+retail; untracked = P1, epochs = ST-full[record]; tools: get_product_details"
+5,τ-bench,Other sessions,flight,530,20.75,0.00,20.75,0.00,39.62,0.00,21,40,"S1 shared DB, 2pt, seeds 0-4, airline+retail; untracked = P1, epochs = ST-full[record]; tools: search_direct_flight+search_onestop_flight"
+6,τ-bench,Other sessions,user ID,1500,54.67,1.07,55.73,1.91,28.00,0.00,56,28,"S1 shared DB, 2pt, seeds 0-4, airline+retail; untracked = P1, epochs = ST-full[record]; tools: find_user_id_by_name_zip+find_user_id_by_email"
+7,SQL,External writer,point,5340,8.30,0.09,8.39,1.12,7.45,0.00,8,7,"DBBench dbo+std, K=8, p_ext=0.5, 5 seeds, record; untracked = internal, epochs = full; point reads"
+8,SQL,External writer,predicate,57235,22.34,12.79,35.13,36.41,21.16,0.00,35,21,"DBBench dbo+std, K=8, p_ext=0.5, 5 seeds, record; untracked = internal, epochs = full; predicate reads"
+9,SWE,File edits,grep,4014,2.07,25.88,27.95,92.60,23.47,0.00,28,23,"dup edits before 10% of commands, seeds 1-3, file; untracked = ST-int-fine, epochs = ST-full; grep-based reads (all cacheable reuse)"

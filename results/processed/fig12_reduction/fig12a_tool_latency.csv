@@ -1,0 +1,19 @@
+order,framework,workload,value,std,status,note,source
+1,τ-bench,airline,68.5,0.1,matches_table,,
+2,τ-bench,retail,68.1,0.3,matches_table,,
+3,SWE,SWE-Lite,13.6,,corrected,"corrected (swe_safe, policy R): earlier 25.8 is an offline oracle that counts only the 695 key hits whose output turned out identical (the same key also serves 79 wrong outputs). Deployable rule of the revised validity model -- reuse read-only shell commands, advance the instance's epoch on any other command -- saves 13.55% of bash time with 373 hits, 0 wrong; two of 15 instances (agents repeating one grep) give ~97% of it, median instance 0% | corrected cell: basis is one pooled offline replay (no replicate spread) -> std left empty, not invented",
+4,ReAct,HotpotQA,0.0,,not_drawn,,
+5,ReAct,MATH,0.0,,not_drawn,,
+6,ReAct,HumanEval,0.0,,not_drawn,,
+7,LLMCompiler,HotpotQA,27.3,3.8,matches_table,,
+8,LLMCompiler,MATH,0.0,,not_drawn,,
+9,LLMCompiler,HumanEval,1.7,,corrected,"corrected: earlier tool-layer latency 5.1 -> 1.7 (hidden-input key fix) | corrected cell: basis is a single live run (no replicate spread) -> std left empty, not invented",
+10,LATS,HotpotQA,40.2,25.3,matches_table,,
+11,LATS,MATH,69.2,11.1,matches_table,,
+12,LATS,HumanEval,0.0,,corrected,"corrected: earlier tool-layer latency 27.5 -> 0.0 (served hit 47/51 had a different generated test = hidden-input collision, not a real reuse win) | corrected cell: basis is a single live run (no replicate spread) -> std left empty, not invented",
+13,AB-MCTS,HotpotQA,61.0,0.4,differs_from_table,,
+14,AB-MCTS,MATH,25.0,11.7,differs_from_table,,"abmcts_probe_v2/math/baseline_r{1,2}/tool_events.jsonl: elapsed_s-weighted ratio of the raw recorded hit field over eligible calls = 25.35%, matches drawn 25"
+15,AB-MCTS,HumanEval,80.6,0.8,differs_from_table,drawn 81 = abmcts_probe_v2-only value 80.6 (humaneval_hidden per_cell reproduction); table pools v1+v2 = 80.0. Same source choice as the AB-MCTS HotpotQA cell (61 vs the table's 70.8),"abmcts_probe_v2/humaneval/baseline_r{1,2}/tool_events.jsonl, execute_internal_tests+evaluate_final_solution only: elapsed_s-weighted hit ratio (same method as results/processed/sec6e_validity/hidden_input) = 80.57%, matches drawn 80.6"
+16,AFlow,HotpotQA,22.0,2.8,differs_from_table,,"e10_aflow_v2/HotpotQA/baseline_r{1,2}/tool_events.jsonl: elapsed_s-weighted hit ratio = 21.77%, matches drawn 22"
+17,AFlow,MATH,7.6,7.7,differs_from_table,,
+18,AFlow,HumanEval,62.0,12.3,differs_from_table,,"e10_aflow_v2/HumanEval/baseline_r{1,2}/tool_events.jsonl: elapsed_s-weighted hit ratio = 61.78%, matches drawn 62"

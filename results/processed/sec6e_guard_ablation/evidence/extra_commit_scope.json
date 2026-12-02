@@ -1,0 +1,78 @@
+{
+ "E1_tau_tool_commit": {
+  "same_task_commit_success_only": {
+   "reads": 10851,
+   "failed_reads": 566,
+   "hits": 113
+  },
+  "same_task_commit_all": {
+   "reads": 10851,
+   "failed_reads": 566,
+   "hits": 125
+  },
+  "global_commit_success_only": {
+   "reads": 10851,
+   "failed_reads": 566,
+   "hits": 8616
+  },
+  "global_commit_all": {
+   "reads": 10851,
+   "failed_reads": 566,
+   "hits": 9020
+  }
+ },
+ "E2_proxy_refused_commits": {
+  "cache_on_logs": 200,
+  "non_2xx_responses_not_committed_by_status": {
+   "400": 109272,
+   "502": 4752
+  },
+  "live_agent_logs": 156,
+  "live_non_2xx_not_committed": 109013,
+  "stream_truncations_status0": 0
+ },
+ "E3_response_session_scope": [
+  {
+   "path": "e10_aflow_t0/HumanEval/_smoke_cache_r1/proxy_log.jsonl",
+   "warm_start_keys": 8,
+   "hits_on_warm_keys": 8,
+   "hits": 143,
+   "share_of_hits_pct": 5.6
+  },
+  {
+   "path": "e10_aflow_t0/HumanEval/cache_r1/proxy_log.jsonl",
+   "warm_start_keys": 26,
+   "hits_on_warm_keys": 137,
+   "hits": 389,
+   "share_of_hits_pct": 35.2
+  },
+  {
+   "path": "e10_aflow_v2/HumanEval/joint_r2/proxy_log.jsonl",
+   "warm_start_keys": 6,
+   "hits_on_warm_keys": 48,
+   "hits": 399,
+   "share_of_hits_pct": 12.0
+  },
+  {
+   "path": "e10_aflow_v2/HumanEval/joint_r3/proxy_log.jsonl",
+   "warm_start_keys": 12,
+   "hits_on_warm_keys": 30,
+   "hits": 177,
+   "share_of_hits_pct": 16.9
+  },
+  {
+   "path": "e10_aflow_v2/HumanEval/joint_r4/proxy_log.jsonl",
+   "warm_start_keys": 15,
+   "hits_on_warm_keys": 43,
+   "hits": 252,
+   "share_of_hits_pct": 17.1
+  },
+  {
+   "path": "e10_aflow_v2_smoke/HumanEval/joint_r1/proxy_log.jsonl",
+   "warm_start_keys": 1,
+   "hits_on_warm_keys": 8,
+   "hits": 68,
+   "share_of_hits_pct": 11.8
+  }
+ ]
+}

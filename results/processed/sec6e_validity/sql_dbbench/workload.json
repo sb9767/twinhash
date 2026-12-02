@@ -1,0 +1,238 @@
+{
+ "dbo": {
+  "dataset": "dbo",
+  "file": "db_out_new.jsonl",
+  "tasks_total": 4803,
+  "gold_status": {
+   "ok": 4230,
+   "sqlite_error": 512,
+   "multi_statement": 61
+  },
+  "sqlite_error_top": {
+   "no such column": 104,
+   "no such table": 60,
+   "no such function": 54,
+   "near \"SEPARATOR\"": 45,
+   "unrecognized token": 19,
+   "near \"s\"": 19,
+   "near \"DESCLIMIT\"": 10,
+   "near \"=\"": 9,
+   "near \"`UPDATE \\`\"": 7,
+   "near \"FROM\"": 6,
+   "near \"-\"": 6,
+   "near \"ASCLIMIT\"": 4
+  },
+  "tasks_valid": 4230,
+  "tables": 951,
+  "tables_with_key": 763,
+  "tasks_per_table_hist": {
+   "1": 126,
+   "2": 29,
+   "3": 64,
+   "4": 167,
+   "5": 274,
+   "6": 231,
+   "7": 52,
+   "8": 6,
+   "9": 2
+  },
+  "bundles": 119,
+  "bundle_size": 8,
+  "tasks_in_workload": 4230,
+  "stream_occurrences": [
+   {
+    "origin": "check",
+    "kind": "read",
+    "verb": "SELECT",
+    "class": "point",
+    "occurrences": 756
+   },
+   {
+    "origin": "check",
+    "kind": "read",
+    "verb": "SELECT",
+    "class": "predicate",
+    "occurrences": 3115
+   },
+   {
+    "origin": "explore",
+    "kind": "read",
+    "verb": "SELECT",
+    "class": "predicate",
+    "occurrences": 4230
+   },
+   {
+    "origin": "gold",
+    "kind": "read",
+    "verb": "SELECT",
+    "class": "point",
+    "occurrences": 92
+   },
+   {
+    "origin": "gold",
+    "kind": "read",
+    "verb": "SELECT",
+    "class": "predicate",
+    "occurrences": 1767
+   },
+   {
+    "origin": "gold",
+    "kind": "write",
+    "verb": "INSERT",
+    "class": "table",
+    "occurrences": 854
+   },
+   {
+    "origin": "gold",
+    "kind": "write",
+    "verb": "UPDATE",
+    "class": "row",
+    "occurrences": 359
+   },
+   {
+    "origin": "gold",
+    "kind": "write",
+    "verb": "UPDATE",
+    "class": "table",
+    "occurrences": 1158
+   },
+   {
+    "origin": "gold_recheck",
+    "kind": "read",
+    "verb": "SELECT",
+    "class": "point",
+    "occurrences": 92
+   },
+   {
+    "origin": "gold_recheck",
+    "kind": "read",
+    "verb": "SELECT",
+    "class": "predicate",
+    "occurrences": 1767
+   }
+  ],
+  "gold_statement_classes": {
+   "INSERT:table": 854,
+   "SELECT:point": 92,
+   "SELECT:predicate": 1767,
+   "UPDATE:row": 359,
+   "UPDATE:table": 1158,
+   "note:multi_table_or_subquery": 30,
+   "note:sets_key": 55
+  }
+ },
+ "std": {
+  "dataset": "std",
+  "file": "standard.jsonl",
+  "tasks_total": 300,
+  "gold_status": {
+   "ok": 265,
+   "sqlite_error": 35
+  },
+  "sqlite_error_top": {
+   "no such table": 5,
+   "no such column": 4,
+   "unrecognized token": 3,
+   "near \"team\"": 1,
+   "near \"Team\"": 1,
+   "near \"GamesWHERE\"": 1,
+   "near \"manager\"": 1,
+   "near \"numbers\"": 1,
+   "near \"by\"": 1,
+   "near \"Cup\"": 1,
+   "near \"PerformancesWHERE\"": 1,
+   "near \"Winner\"": 1
+  },
+  "tasks_valid": 265,
+  "tables": 259,
+  "tables_with_key": 205,
+  "tasks_per_table_hist": {
+   "1": 253,
+   "2": 6
+  },
+  "bundles": 33,
+  "bundle_size": 8,
+  "tasks_in_workload": 265,
+  "stream_occurrences": [
+   {
+    "origin": "check",
+    "kind": "read",
+    "verb": "SELECT",
+    "class": "point",
+    "occurrences": 112
+   },
+   {
+    "origin": "check",
+    "kind": "read",
+    "verb": "SELECT",
+    "class": "predicate",
+    "occurrences": 187
+   },
+   {
+    "origin": "explore",
+    "kind": "read",
+    "verb": "SELECT",
+    "class": "predicate",
+    "occurrences": 265
+   },
+   {
+    "origin": "gold",
+    "kind": "read",
+    "verb": "SELECT",
+    "class": "point",
+    "occurrences": 8
+   },
+   {
+    "origin": "gold",
+    "kind": "read",
+    "verb": "SELECT",
+    "class": "predicate",
+    "occurrences": 58
+   },
+   {
+    "origin": "gold",
+    "kind": "write",
+    "verb": "INSERT",
+    "class": "table",
+    "occurrences": 99
+   },
+   {
+    "origin": "gold",
+    "kind": "write",
+    "verb": "UPDATE",
+    "class": "row",
+    "occurrences": 56
+   },
+   {
+    "origin": "gold",
+    "kind": "write",
+    "verb": "UPDATE",
+    "class": "table",
+    "occurrences": 44
+   },
+   {
+    "origin": "gold_recheck",
+    "kind": "read",
+    "verb": "SELECT",
+    "class": "point",
+    "occurrences": 8
+   },
+   {
+    "origin": "gold_recheck",
+    "kind": "read",
+    "verb": "SELECT",
+    "class": "predicate",
+    "occurrences": 58
+   }
+  ],
+  "gold_statement_classes": {
+   "INSERT:table": 99,
+   "SELECT:point": 8,
+   "SELECT:predicate": 58,
+   "UPDATE:row": 56,
+   "UPDATE:table": 44,
+   "note:multi_table_or_subquery": 2,
+   "note:sets_key": 9
+  }
+ }
+}

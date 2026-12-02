@@ -1,0 +1,55 @@
+﻿workload,retainable_fraction_pct,known_but_lost_pct,capacity_frac,capacity_bytes,footprint_bytes,reads,resident_hit_pct,old_4096_floor_would_apply
+τ-bench,0.1,71.97,0.001,619,619649,10851,7.43,True
+τ-bench,0.5,70.8,0.005,3098,619649,10851,8.61,True
+τ-bench,1.0,59.87,0.01,6196,619649,10851,19.53,False
+τ-bench,5.0,46.06,0.05,30982,619649,10851,33.34,False
+τ-bench,10.0,44.39,0.1,61964,619649,10851,35.01,False
+τ-bench,25.0,35.55,0.25,154912,619649,10851,43.86,False
+τ-bench,50.0,3.94,0.5,309824,619649,10851,75.46,False
+τ-bench,100.0,0.0,1.0,619649,619649,10851,79.4,False
+τ-bench,200.0,0.0,2.0,1239298,619649,10851,79.4,False
+HotpotQA (LATS),0.1,55.67,0.001,94,94920,406,0.0,True
+HotpotQA (LATS),0.5,35.71,0.005,474,94920,406,19.95,True
+HotpotQA (LATS),1.0,24.88,0.01,949,94920,406,30.79,True
+HotpotQA (LATS),5.0,7.64,0.05,4746,94920,406,48.03,False
+HotpotQA (LATS),10.0,6.16,0.1,9492,94920,406,49.51,False
+HotpotQA (LATS),25.0,5.17,0.25,23730,94920,406,50.49,False
+HotpotQA (LATS),50.0,4.43,0.5,47460,94920,406,51.23,False
+HotpotQA (LATS),100.0,0.0,1.0,94920,94920,406,55.67,False
+HotpotQA (LATS),200.0,0.0,2.0,189840,94920,406,55.67,False
+HumanEval (LATS),0.1,8.76,0.001,6,6798,194,0.0,True
+HumanEval (LATS),0.5,8.76,0.005,33,6798,194,0.0,True
+HumanEval (LATS),1.0,5.67,0.01,67,6798,194,3.09,True
+HumanEval (LATS),5.0,0.0,0.05,339,6798,194,8.76,True
+HumanEval (LATS),10.0,0.0,0.1,679,6798,194,8.76,True
+HumanEval (LATS),25.0,0.0,0.25,1699,6798,194,8.76,True
+HumanEval (LATS),50.0,0.0,0.5,3399,6798,194,8.76,True
+HumanEval (LATS),100.0,0.0,1.0,6798,6798,194,8.76,False
+HumanEval (LATS),200.0,0.0,2.0,13596,6798,194,8.76,False
+AgentFlow (contrast: low-reuse workload — little to lose),0.1,1.65,0.001,171,171092,182,5.49,True
+AgentFlow (contrast: low-reuse workload — little to lose),0.5,0.55,0.005,855,171092,182,6.59,True
+AgentFlow (contrast: low-reuse workload — little to lose),1.0,0.55,0.01,1710,171092,182,6.59,True
+AgentFlow (contrast: low-reuse workload — little to lose),5.0,0.0,0.05,8554,171092,182,7.14,False
+AgentFlow (contrast: low-reuse workload — little to lose),10.0,0.0,0.1,17109,171092,182,7.14,False
+AgentFlow (contrast: low-reuse workload — little to lose),25.0,0.0,0.25,42773,171092,182,7.14,False
+AgentFlow (contrast: low-reuse workload — little to lose),50.0,0.0,0.5,85546,171092,182,7.14,False
+AgentFlow (contrast: low-reuse workload — little to lose),100.0,0.0,1.0,171092,171092,182,7.14,False
+AgentFlow (contrast: low-reuse workload — little to lose),200.0,0.0,2.0,342184,171092,182,7.14,False
+AB-MCTS (task boundary recovered),0.1,47.1,0.001,128,128737,673,29.87,True
+AB-MCTS (task boundary recovered),0.5,23.92,0.005,643,128737,673,53.05,True
+AB-MCTS (task boundary recovered),1.0,23.92,0.01,1287,128737,673,53.05,True
+AB-MCTS (task boundary recovered),5.0,7.28,0.05,6436,128737,673,69.69,False
+AB-MCTS (task boundary recovered),10.0,1.19,0.1,12873,128737,673,75.78,False
+AB-MCTS (task boundary recovered),25.0,0.0,0.25,32184,128737,673,76.97,False
+AB-MCTS (task boundary recovered),50.0,0.0,0.5,64368,128737,673,76.97,False
+AB-MCTS (task boundary recovered),100.0,0.0,1.0,128737,128737,673,76.97,False
+AB-MCTS (task boundary recovered),200.0,0.0,2.0,257474,128737,673,76.97,False
+"AFlow (per-run reuse, lower bound)",0.1,13.64,0.001,92,92652,352,24.72,True
+"AFlow (per-run reuse, lower bound)",0.5,5.97,0.005,463,92652,352,32.39,True
+"AFlow (per-run reuse, lower bound)",1.0,5.97,0.01,926,92652,352,32.39,True
+"AFlow (per-run reuse, lower bound)",5.0,2.56,0.05,4632,92652,352,35.8,False
+"AFlow (per-run reuse, lower bound)",10.0,2.56,0.1,9265,92652,352,35.8,False
+"AFlow (per-run reuse, lower bound)",25.0,2.56,0.25,23163,92652,352,35.8,False
+"AFlow (per-run reuse, lower bound)",50.0,0.0,0.5,46326,92652,352,38.35,False
+"AFlow (per-run reuse, lower bound)",100.0,0.0,1.0,92652,92652,352,38.35,False
+"AFlow (per-run reuse, lower bound)",200.0,0.0,2.0,185304,92652,352,38.35,False

@@ -1,0 +1,119 @@
+diff --git a/tau_bench/agents/chat_react_agent.py b/tau_bench/agents/chat_react_agent.py
+index f03ce8e..7705126 100644
+--- a/tau_bench/agents/chat_react_agent.py
++++ b/tau_bench/agents/chat_react_agent.py
+@@ -1,6 +1,7 @@
+ # Copyright Sierra
+ 
+ import json
++import os
+ from litellm import completion
+ 
+ from tau_bench.agents.base import Agent
+@@ -14,6 +15,13 @@ from tau_bench.types import (
+ from typing import Optional, List, Dict, Any, Tuple
+ 
+ 
++def _local_completion_kwargs() -> Dict[str, Any]:
++    max_tokens = os.getenv("TAU_BENCH_MAX_TOKENS")
++    if not max_tokens:
++        return {}
++    return {"max_tokens": int(max_tokens)}
++
++
+ class ChatReActAgent(Agent):
+     def __init__(
+         self,
+@@ -42,6 +50,7 @@ class ChatReActAgent(Agent):
+             custom_llm_provider=self.provider,
+             messages=messages,
+             temperature=self.temperature,
++            **_local_completion_kwargs(),
+         )
+         message = res.choices[0].message
+         action_str = message.content.split("Action:")[-1].strip()
+@@ -83,7 +92,7 @@ class ChatReActAgent(Agent):
+                     {"role": "user", "content": obs},
+                 ]
+             )
+-            total_cost += cost
++            total_cost += cost or 0.0
+             if response.done:
+                 break
+         return SolveResult(
+diff --git a/tau_bench/envs/user.py b/tau_bench/envs/user.py
+index eb9ee84..532b6df 100644
+--- a/tau_bench/envs/user.py
++++ b/tau_bench/envs/user.py
+@@ -2,11 +2,19 @@
+ 
+ import abc
+ import enum
++import os
+ from litellm import completion
+ 
+ from typing import Optional, List, Dict, Any, Union
+ 
+ 
++def _local_completion_kwargs() -> Dict[str, Any]:
++    max_tokens = os.getenv("TAU_BENCH_MAX_TOKENS")
++    if not max_tokens:
++        return {}
++    return {"max_tokens": int(max_tokens)}
++
++
+ class BaseUserSimulationEnv(abc.ABC):
+     metadata = {}
+ 
+@@ -45,7 +53,10 @@ class LLMUserSimulationEnv(BaseUserSimulationEnv):
+ 
+     def generate_next_message(self, messages: List[Dict[str, Any]]) -> str:
+         res = completion(
+-            model=self.model, custom_llm_provider=self.provider, messages=messages
++            model=self.model,
++            custom_llm_provider=self.provider,
++            messages=messages,
++            **_local_completion_kwargs(),
+         )
+         message = res.choices[0].message
+         self.messages.append(message.model_dump())
+@@ -116,7 +127,10 @@ User Response:
+ 
+     def generate_next_message(self, messages: List[Dict[str, Any]]) -> str:
+         res = completion(
+-            model=self.model, custom_llm_provider=self.provider, messages=messages
++            model=self.model,
++            custom_llm_provider=self.provider,
++            messages=messages,
++            **_local_completion_kwargs(),
+         )
+         message = res.choices[0].message
+         self.messages.append(message.model_dump())
+@@ -165,7 +179,10 @@ class VerifyUserSimulationEnv(LLMUserSimulationEnv):
+         cur_message = None
+         while attempts < self.max_attempts:
+             res = completion(
+-                model=self.model, custom_llm_provider=self.provider, messages=messages
++                model=self.model,
++                custom_llm_provider=self.provider,
++                messages=messages,
++                **_local_completion_kwargs(),
+             )
+             cur_message = res.choices[0].message
+             self.total_cost = res._hidden_params["response_cost"]
+@@ -228,6 +245,7 @@ Classification:"""
+         model=model,
+         custom_llm_provider=provider,
+         messages=[{"role": "user", "content": prompt}],
++        **_local_completion_kwargs(),
+     )
+     return "true" in res.choices[0].message.content.lower()
+ 
+@@ -262,6 +280,7 @@ Response:
+         model=model,
+         custom_llm_provider=provider,
+         messages=[{"role": "user", "content": prompt}],
++        **_local_completion_kwargs(),
+     )
+     _, response = res.choices[0].message.content.split("Response:")
+     return response.strip()

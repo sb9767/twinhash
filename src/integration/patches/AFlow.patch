@@ -1,0 +1,14 @@
+diff --git a/.gitignore b/.gitignore
+index dd44983..4fe6ef5 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -7,3 +7,9 @@ optimized
+ *.pyc
+ /workspace
+ *.json
++# TwinHash's per-arm campaign runner builds a
++# temporary per-arm/repeat mirror (a real copy of run.py, a symlink to
++# scripts/benchmarks/data/config, and a real copy of workspace/<Bench>) that it
++# deletes when the run finishes; an interrupted run can leave one behind, so
++# ignore it explicitly.
++/arm_runs

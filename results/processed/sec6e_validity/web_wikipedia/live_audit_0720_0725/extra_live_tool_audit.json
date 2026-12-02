@@ -1,0 +1,368 @@
+{
+ "observe_by_tool": {
+  "docstore_search": {
+   "hits": 1156,
+   "mismatch": 28,
+   "verified": 805
+  },
+  "evaluate_final_solution": {
+   "hits": 2,
+   "mismatch": 0,
+   "verified": 2
+  },
+  "execute_internal_tests": {
+   "hits": 391,
+   "mismatch": 0,
+   "verified": 391
+  },
+  "generate_internal_tests": {
+   "hits": 0,
+   "mismatch": 0,
+   "verified": 0
+  },
+  "WolframAlpha": {
+   "hits": 66,
+   "mismatch": 0,
+   "verified": 66
+  },
+  "finish": {
+   "hits": 0,
+   "mismatch": 0,
+   "verified": 0
+  },
+  "simplecalc": {
+   "hits": 705,
+   "mismatch": 0,
+   "verified": 705
+  },
+  "calculate_score": {
+   "hits": 141,
+   "mismatch": 0,
+   "verified": 141
+  },
+  "check_solution": {
+   "hits": 110,
+   "mismatch": 0,
+   "verified": 110
+  }
+ },
+ "observe_by_tool_date": [
+  {
+   "system": "abmcts",
+   "bench": "hotpotqa",
+   "tool": "docstore_search",
+   "mode": "observe",
+   "date": "2026-07-20",
+   "events": 557,
+   "hit": 441,
+   "verified": 209,
+   "mismatch": 0,
+   "served": 0,
+   "error": 292
+  },
+  {
+   "system": "abmcts",
+   "bench": "hotpotqa",
+   "tool": "docstore_search",
+   "mode": "observe",
+   "date": "2026-07-25",
+   "events": 882,
+   "hit": 715,
+   "verified": 596,
+   "mismatch": 28,
+   "served": 0,
+   "error": 130
+  },
+  {
+   "system": "abmcts",
+   "bench": "humaneval",
+   "tool": "evaluate_final_solution",
+   "mode": "observe",
+   "date": "2026-07-20",
+   "events": 22,
+   "hit": 1,
+   "verified": 1,
+   "mismatch": 0,
+   "served": 0,
+   "error": 0
+  },
+  {
+   "system": "abmcts",
+   "bench": "humaneval",
+   "tool": "evaluate_final_solution",
+   "mode": "observe",
+   "date": "2026-07-25",
+   "events": 34,
+   "hit": 1,
+   "verified": 1,
+   "mismatch": 0,
+   "served": 0,
+   "error": 0
+  },
+  {
+   "system": "abmcts",
+   "bench": "humaneval",
+   "tool": "execute_internal_tests",
+   "mode": "observe",
+   "date": "2026-07-20",
+   "events": 178,
+   "hit": 156,
+   "verified": 156,
+   "mismatch": 0,
+   "served": 0,
+   "error": 0
+  },
+  {
+   "system": "abmcts",
+   "bench": "humaneval",
+   "tool": "execute_internal_tests",
+   "mode": "observe",
+   "date": "2026-07-25",
+   "events": 270,
+   "hit": 235,
+   "verified": 235,
+   "mismatch": 0,
+   "served": 0,
+   "error": 0
+  },
+  {
+   "system": "abmcts",
+   "bench": "math",
+   "tool": "WolframAlpha",
+   "mode": "observe",
+   "date": "2026-07-20",
+   "events": 49,
+   "hit": 21,
+   "verified": 21,
+   "mismatch": 0,
+   "served": 0,
+   "error": 0
+  },
+  {
+   "system": "abmcts",
+   "bench": "math",
+   "tool": "WolframAlpha",
+   "mode": "observe",
+   "date": "2026-07-25",
+   "events": 31,
+   "hit": 3,
+   "verified": 3,
+   "mismatch": 0,
+   "served": 0,
+   "error": 0
+  },
+  {
+   "system": "abmcts",
+   "bench": "math",
+   "tool": "WolframAlpha",
+   "mode": "observe",
+   "date": "2026-07-27",
+   "events": 11,
+   "hit": 3,
+   "verified": 3,
+   "mismatch": 0,
+   "served": 0,
+   "error": 0
+  },
+  {
+   "system": "abmcts",
+   "bench": "math",
+   "tool": "WolframAlpha",
+   "mode": "observe",
+   "date": "2026-07-28",
+   "events": 100,
+   "hit": 39,
+   "verified": 39,
+   "mismatch": 0,
+   "served": 0,
+   "error": 0
+  },
+  {
+   "system": "abmcts",
+   "bench": "math",
+   "tool": "simplecalc",
+   "mode": "observe",
+   "date": "2026-07-20",
+   "events": 159,
+   "hit": 131,
+   "verified": 131,
+   "mismatch": 0,
+   "served": 0,
+   "error": 0
+  },
+  {
+   "system": "abmcts",
+   "bench": "math",
+   "tool": "simplecalc",
+   "mode": "observe",
+   "date": "2026-07-25",
+   "events": 205,
+   "hit": 167,
+   "verified": 167,
+   "mismatch": 0,
+   "served": 0,
+   "error": 0
+  },
+  {
+   "system": "abmcts",
+   "bench": "math",
+   "tool": "simplecalc",
+   "mode": "observe",
+   "date": "2026-07-27",
+   "events": 90,
+   "hit": 73,
+   "verified": 73,
+   "mismatch": 0,
+   "served": 0,
+   "error": 0
+  },
+  {
+   "system": "abmcts",
+   "bench": "math",
+   "tool": "simplecalc",
+   "mode": "observe",
+   "date": "2026-07-28",
+   "events": 394,
+   "hit": 334,
+   "verified": 334,
+   "mismatch": 0,
+   "served": 0,
+   "error": 0
+  },
+  {
+   "system": "aflow",
+   "bench": "HotpotQA",
+   "tool": "calculate_score",
+   "mode": "observe",
+   "date": "2026-07-20",
+   "events": 117,
+   "hit": 36,
+   "verified": 36,
+   "mismatch": 0,
+   "served": 0,
+   "error": 0
+  },
+  {
+   "system": "aflow",
+   "bench": "HotpotQA",
+   "tool": "calculate_score",
+   "mode": "observe",
+   "date": "2026-07-25",
+   "events": 135,
+   "hit": 36,
+   "verified": 36,
+   "mismatch": 0,
+   "served": 0,
+   "error": 0
+  },
+  {
+   "system": "aflow",
+   "bench": "HotpotQA",
+   "tool": "calculate_score",
+   "mode": "observe",
+   "date": "2026-07-31",
+   "events": 135,
+   "hit": 52,
+   "verified": 52,
+   "mismatch": 0,
+   "served": 0,
+   "error": 0
+  },
+  {
+   "system": "aflow",
+   "bench": "HumanEval",
+   "tool": "check_solution",
+   "mode": "observe",
+   "date": "2026-07-20",
+   "events": 140,
+   "hit": 83,
+   "verified": 83,
+   "mismatch": 0,
+   "served": 0,
+   "error": 0
+  },
+  {
+   "system": "aflow",
+   "bench": "HumanEval",
+   "tool": "check_solution",
+   "mode": "observe",
+   "date": "2026-07-25",
+   "events": 95,
+   "hit": 11,
+   "verified": 11,
+   "mismatch": 0,
+   "served": 0,
+   "error": 11
+  },
+  {
+   "system": "aflow",
+   "bench": "HumanEval",
+   "tool": "check_solution",
+   "mode": "observe",
+   "date": "2026-07-27",
+   "events": 47,
+   "hit": 16,
+   "verified": 16,
+   "mismatch": 0,
+   "served": 0,
+   "error": 3
+  },
+  {
+   "system": "aflow",
+   "bench": "MATH",
+   "tool": "calculate_score",
+   "mode": "observe",
+   "date": "2026-07-20",
+   "events": 100,
+   "hit": 16,
+   "verified": 16,
+   "mismatch": 0,
+   "served": 0,
+   "error": 0
+  },
+  {
+   "system": "aflow",
+   "bench": "MATH",
+   "tool": "calculate_score",
+   "mode": "observe",
+   "date": "2026-07-25",
+   "events": 90,
+   "hit": 1,
+   "verified": 1,
+   "mismatch": 0,
+   "served": 0,
+   "error": 3
+  }
+ ],
+ "runs_with_mismatch": [
+  {
+   "run": "abmcts_probe/hotpotqa/baseline_r3",
+   "date": "2026-07-25",
+   "mismatch": 4,
+   "hits": 184
+  },
+  {
+   "run": "abmcts_probe/hotpotqa/baseline_r4",
+   "date": "2026-07-25",
+   "mismatch": 9,
+   "hits": 244
+  },
+  {
+   "run": "abmcts_probe/hotpotqa/baseline_r5",
+   "date": "2026-07-25",
+   "mismatch": 15,
+   "hits": 287
+  }
+ ],
+ "memoize_served_by_tool": {
+  "docstore_search": 1126,
+  "evaluate_final_solution": 4,
+  "execute_internal_tests": 561,
+  "generate_internal_tests": 0,
+  "WolframAlpha": 323,
+  "finish": 0,
+  "simplecalc": 1056,
+  "calculate_score": 166,
+  "check_solution": 50
+ }
+}

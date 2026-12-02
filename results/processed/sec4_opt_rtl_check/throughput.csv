@@ -1,0 +1,8 @@
+tag,sim,accepted_ops,reset_cycles,total_cycles_after_reset,ops_per_cycle,wall_s
+stress,verilator_fallback,231366,256,231366,1.0,1.019
+trace_tau_frac001,verilator_fallback,44919,256,44919,1.0,0.219
+trace_tau_frac005,verilator_fallback,50074,256,50074,1.0,0.243
+trace_tau_frac025,verilator_fallback,45946,256,45946,1.0,0.224
+trace_agentbench_lats_14b_frac001,verilator_fallback,389,256,389,1.0,0.012
+trace_agentbench_lats_14b_frac005,verilator_fallback,433,256,433,1.0,0.011
+trace_agentbench_lats_14b_frac025,verilator_fallback,383,256,383,1.0,0.010

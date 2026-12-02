@@ -1,0 +1,16 @@
+scenario,metric,reads,served,hit_rate_pct,stale,pass_stale_zero
+S0,ST-env-internal[record],10851,9434,86.9413,0,True
+S0,ST-env-full[record],10851,9434,86.9413,0,True
+S0,ref P1,10851,8616,79.4028,0,
+S0,ref X1-P2[record],10851,9412,86.7385,0,
+S0,ref X1-P4[record],10851,9412,86.7385,0,
+S0,ref old-ST-internal[record] (pre-env),10851,6420,59.1651,0,
+S0,ST-env-internal[record] hit >= P1,10851,9434,86.9413,0,True
+S3,ST-env-internal[record],95040,60061,63.1955,4566,
+S3,ST-env-full[record],95040,51384,54.0657,0,True
+S3,ST-env-full[table],95040,21833,22.9724,0,True
+S3,ST-env-full[global],95040,12469,13.1197,0,True
+S3,ref X1-P2[record],95040,59950,63.0787,4546,
+S3,ref X1-P4[record],95040,51285,53.9615,0,
+S3,ref old-ST-internal[record] (pre-env),95040,39368,41.4226,3270,
+S3,ref old-ST-full[record] (pre-env),95040,35380,37.2264,0,

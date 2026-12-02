@@ -1,0 +1,48 @@
+# Overlay for mini-swe-agent's builtin SWE-bench config. Layer on top of it, don't
+# replace it (mini-swe-agent config merging is recursive/deep, see
+# minisweagent.utils.serialize.recursive_merge -- nested dicts like model.model_kwargs
+# merge key-by-key, so swebench.yaml's drop_params/parallel_tool_calls survive):
+#
+#   mini-extra swebench-single -c swebench.yaml -c swe_track.yaml \
+#     -c agent.trace_path=<shared run trace file> \
+#     -c agent.trace_agent_key=minisweagent_<instance_id> \
+#     -i <instance_id> --subset lite --split test
+#
+# trace_path / trace_agent_key are per-instance and therefore NOT set here -- a
+# campaign launcher passes them per instance via -c key=value on each
+# swebench-single invocation.
+
+agent:
+  agent_class: "instrumented_agent.InstrumentedAgent"
+  # Requires this directory on PYTHONPATH so `import instrumented_agent` resolves
+  # (mini-swe-agent's get_agent_class() does a plain importlib.import_module on the
+  # module part of this dotted path) -- the campaign launcher exports it.
+
+model:
+  model_name: "openai/qwen3-14b"
+  # litellm's generic "openai/<served-model-name>" provider works against any
+  # OpenAI-compatible chat/completions endpoint (SGLang included); "qwen3-14b" must
+  # match --served-model-name on the SGLang server (house convention).
+  cost_tracking: "ignore_errors"
+  # A locally-served model has no litellm cost-registry entry; without this, the
+  # *first* LLM call raises (see docs/models/local_models.md in the mini-swe-agent
+  # repo: "If you run with the above, you will most likely get an error about missing
+  # cost information."). We don't need $-cost accounting for this track.
+  model_kwargs:
+    custom_llm_provider: "openai"
+    api_base: "http://127.0.0.1:8010/v1"  # SGLang OpenAI-compatible endpoint, house
+    api_key: "EMPTY"                       # port convention
+    extra_body:
+      chat_template_kwargs:
+        enable_thinking: false
+      # Repo convention is thinking off. For the pinned sglang commit (third_party/
+      # sglang) there is NO server-launch-time flag for this -- confirmed by grepping
+      # server_args.py -- it's request-level only: sglang's ChatCompletionRequest.
+      # chat_template_kwargs (sglang/srt/entrypoints/openai/protocol.py) is read by
+      # serving_chat.py::_get_enable_thinking_from_request(). litellm forwards
+      # arbitrary/non-standard body fields via `extra_body` (confirmed by capturing
+      # the actual outgoing HTTP JSON body against a local echo server:
+      # chat_template_kwargs came through as a top-level key, unaffected by
+      # drop_params). Independent of --reasoning-parser qwen3: that only separates
+      # <think> into reasoning_content if the model emits it anyway -- this setting
+      # stops it from being generated at all (turn latency).

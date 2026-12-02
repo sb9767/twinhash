@@ -1,0 +1,5 @@
+cls,runs,reads,int_served,int_stale,full_served,full_stale,int_stale_nondet,full_stale_nondet
+git,3,3,0,0,0,0,0,0
+list,3,6,0,0,0,0,0,0
+search,3,4014,1122,1039,942,0,0,0
+view,3,45,0,0,0,0,0,0

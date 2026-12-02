@@ -1,0 +1,19 @@
+order,framework,workload,per_task_peak,shared_pool,per_task_peak_is_upper_bound,note
+1,τ-bench,airline,53,397,no,
+2,τ-bench,retail,48,349,no,
+3,SWE,SWE-Lite,262,0,no,
+4,ReAct,HotpotQA,5,0,no,
+5,ReAct,MATH,6,5,no,
+6,ReAct,HumanEval,6,11,no,
+7,LLMCompiler,HotpotQA,65,0,no,
+8,LLMCompiler,MATH,7,15,no,
+9,LLMCompiler,HumanEval,85,28,yes,whole-run count (no exact per-task count); true per-task peak is lower
+10,LATS,HotpotQA,107,0,no,
+11,LATS,MATH,87,21,no,
+12,LATS,HumanEval,22,21,no,
+13,AB-MCTS,HotpotQA,55,0,yes,whole-run count (no exact per-task count); true per-task peak is lower
+14,AB-MCTS,MATH,50,16,yes,whole-run count (no exact per-task count); true per-task peak is lower
+15,AB-MCTS,HumanEval,85,22,yes,whole-run count (no exact per-task count); true per-task peak is lower
+16,AFlow,HotpotQA,284,41,yes,whole-run count (no exact per-task count); true per-task peak is lower
+17,AFlow,MATH,551,45,yes,whole-run count (no exact per-task count); true per-task peak is lower
+18,AFlow,HumanEval,1352,36,yes,whole-run count (no exact per-task count); true per-task peak is lower

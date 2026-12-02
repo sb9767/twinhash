@@ -1,0 +1,7 @@
+tag,n_lookups,agree_hit,agree_tier,both_hit_tier_diff,sw_hit_golden_miss,sw_miss_golden_hit,sw_miss_golden_hit_blocked_removal,sw_miss_golden_hit_never_admitted,divergence_pct
+trace_tau_frac001,10851,9799,2498,895,0,1052,1020,32,9.69
+trace_tau_frac005,10851,9868,3837,383,0,983,983,0,9.06
+trace_tau_frac025,10851,10475,5879,689,0,376,376,0,3.47
+trace_agentbench_lats_14b_frac001,170,40,0,5,0,130,0,130,76.47
+trace_agentbench_lats_14b_frac005,170,160,4,117,0,10,2,8,5.88
+trace_agentbench_lats_14b_frac025,170,170,99,36,0,0,0,0,0.0

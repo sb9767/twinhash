@@ -1,0 +1,19 @@
+order,framework,workload,value,std,status,note,k2_value,k2_status,k2_note,k1_value,k1_status,k1_note
+1,τ-bench,airline,0.0,,corrected,corrected (paper IV-D session scope): every earlier hit crossed tasks -- the user simulator's discarded warm-up request plus other cross-task repeats; 0 same-task hits,,,,,,
+2,τ-bench,retail,0.0,,corrected,corrected (paper IV-D session scope): every earlier hit crossed tasks -- the user simulator's discarded warm-up request plus other cross-task repeats; 0 same-task hits,,,,,,
+3,SWE,SWE-Lite,0.0,,not_drawn,,,,,,,
+4,ReAct,HotpotQA,0.0,,not_drawn,,,,,,,
+5,ReAct,MATH,0.0,,not_drawn,,,,,,,
+6,ReAct,HumanEval,0.0,,not_drawn,,,,,,,
+7,LLMCompiler,HotpotQA,0.0,,not_drawn,,,,,,,
+8,LLMCompiler,MATH,0.0,,not_drawn,,,,,,,
+9,LLMCompiler,HumanEval,0.0,,not_drawn,,,,,,,
+10,LATS,HotpotQA,22.1,,matches_table,,,,,,,
+11,LATS,MATH,13.9,,matches_table,,,,,,,
+12,LATS,HumanEval,30.7,,matches_table,,,,,,,
+13,AB-MCTS,HotpotQA,92.0,,matches_table,,68.0,no_table_source,no Fig. 10(b) K=2/K=1 source in reuse_rate_tool_llm.csv/e1_verified_reuse.csv/abmcts_serve_cap_sweep.csv; the sweep CSV only has a Math row and its K=2/K=1 (55.8/40.5) do not match the drawn 58/20 -- different campaign,33.0,no_table_source,no Fig. 10(b) K=2/K=1 source in reuse_rate_tool_llm.csv/e1_verified_reuse.csv/abmcts_serve_cap_sweep.csv; the sweep CSV only has a Math row and its K=2/K=1 (55.8/40.5) do not match the drawn 58/20 -- different campaign
+14,AB-MCTS,MATH,75.4,,matches_table,,58.0,no_table_source,no Fig. 10(b) K=2/K=1 source in reuse_rate_tool_llm.csv/e1_verified_reuse.csv/abmcts_serve_cap_sweep.csv; the sweep CSV only has a Math row and its K=2/K=1 (55.8/40.5) do not match the drawn 58/20 -- different campaign,20.0,no_table_source,no Fig. 10(b) K=2/K=1 source in reuse_rate_tool_llm.csv/e1_verified_reuse.csv/abmcts_serve_cap_sweep.csv; the sweep CSV only has a Math row and its K=2/K=1 (55.8/40.5) do not match the drawn 58/20 -- different campaign
+15,AB-MCTS,HumanEval,74.7,,matches_table,,56.0,no_table_source,no Fig. 10(b) K=2/K=1 source in reuse_rate_tool_llm.csv/e1_verified_reuse.csv/abmcts_serve_cap_sweep.csv; the sweep CSV only has a Math row and its K=2/K=1 (55.8/40.5) do not match the drawn 58/20 -- different campaign,19.0,no_table_source,no Fig. 10(b) K=2/K=1 source in reuse_rate_tool_llm.csv/e1_verified_reuse.csv/abmcts_serve_cap_sweep.csv; the sweep CSV only has a Math row and its K=2/K=1 (55.8/40.5) do not match the drawn 58/20 -- different campaign
+16,AFlow,HotpotQA,15.0,,matches_table,,,,,,,
+17,AFlow,MATH,71.2,,matches_table,,,,,,,
+18,AFlow,HumanEval,64.7,,matches_table,,,,,,,

@@ -1,0 +1,43 @@
+{
+ "same_task": {
+  "reads": 2285,
+  "hits:same_instance": 774,
+  "hits": 774,
+  "unsafe:same_instance": 79,
+  "unsafe": 79,
+  "replay_crosscheck": {
+   "read_calls": 2285,
+   "hits": 774,
+   "mismatch_hits": 79,
+   "verified_hits": 695
+  }
+ },
+ "global": {
+  "reads": 2285,
+  "hits:same_instance": 774,
+  "hits": 900,
+  "unsafe:same_instance": 79,
+  "unsafe": 205,
+  "hits:other_instance_other_repo": 126,
+  "cmd:cat patch.txt": 3,
+  "unsafe:other_instance_other_repo": 126,
+  "cmd:python3 /testbed/reproduce_issue.py": 123,
+  "replay_crosscheck": {
+   "read_calls": 2285,
+   "hits": 900,
+   "mismatch_hits": 205,
+   "verified_hits": 695
+  }
+ },
+ "instances": 15,
+ "repos": 12,
+ "repos_with_2_instances": [
+  "django__django",
+  "scikit-learn__scikit-learn",
+  "sympy__sympy"
+ ],
+ "trace_files": [
+  "results/raw/swe_track/swe_lite_smoke_20260715_235151/trace.events.jsonl",
+  "results/raw/swe_track/swe_lite_smoke_20260716_004806/trace.events.jsonl"
+ ]
+}

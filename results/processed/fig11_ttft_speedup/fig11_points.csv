@@ -1,0 +1,12 @@
+model,params_b,kind,method,drawn_speedup,source
+0.5B,0.5,dense,measured,1.39,"results/raw/fig6_anchors/anchors.csv (model=Qwen2.5-0.5B-Instruct, ttft_speedup column)"
+1.7B,1.7,dense,measured,1.38,"measured on a separate run, raw records not in this repository"
+4B,4,dense,measured,2.24,"measured on a separate run, raw records not in this repository"
+8B,8,dense,measured,3.19,"results/raw/b2_tier_latency/b2_cpu_tier.csv (phase=cpu, prompt_tokens=6445, speedup column)"
+14B,14,dense,measured,4.7,"results/raw/fig6_anchors/anchors.csv (model=Qwen3-14B, ttft_speedup column)"
+27B,27,dense,measured,5.3,"measured on a separate run, raw records not in this repository"
+32B,32,dense,measured,5.61,"measured on a separate run, raw records not in this repository"
+70B,70,dense,modeled,7.32,computed by experiments/03_kv_fetch/fit_e5.py: 5.61*(N/32)**0.34
+405B,405,dense,modeled,13.3,computed by experiments/03_kv_fetch/fit_e5.py: 5.61*(N/32)**0.34
+30B-A3B,30,moe,measured,1.51,"measured on a separate run, raw records not in this repository"
+35B-A3B,35,moe,measured,1.77,"measured on a separate run, raw records not in this repository"

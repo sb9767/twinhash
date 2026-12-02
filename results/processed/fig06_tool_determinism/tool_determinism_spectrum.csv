@@ -1,0 +1,40 @@
+﻿row_kind,class_rank,determinism_class,tool,agent_framework,benchmark,read_calls,naive_hits,verified_hits,mismatch_hits,input_repeat_pct,verified_of_hits_pct,verified_reuse_pct,verified_reuse_pct_same_task,unsafe_if_naive_pct,bytes_saved_pct,n_tools,n_agents,cell_min_pct,cell_max_pct,why
+class_summary,1,Pure lookup,ALL,ALL,ALL,10608,8563,8563,0,80.7,100.0,80.7,n/a,0.0,n/a,10,1,39.1,94.7,read-only key→value over a fixed store; same key must return the same bytes
+class_summary,2,Pure compute,ALL,ALL,ALL,954,476,476,0,49.9,100.0,49.9,n/a,0.0,n/a,6,3,4.5,87.6,"deterministic function of its arguments; no external state, no sampling"
+class_summary,3,External service,ALL,ALL,ALL,483,355,333,22,73.5,93.8,68.9,n/a,6.2,n/a,3,2,42.9,78.9,third-party API whose ranking/version can drift between identical queries
+class_summary,4,Corpus retrieval,ALL,ALL,ALL,182,31,12,19,17.0,38.7,6.6,n/a,61.3,n/a,1,1,0.0,25.0,"retrieval over a corpus with a nondeterministic ranker; identical query, different passages"
+class_summary,5,Stateful / mutating,ALL,ALL,ALL,2286,900,695,205,39.4,77.2,30.4,n/a,22.8,n/a,2,2,0.0,30.4,"the tool changes state between calls: bash mixes reads and writes behind one name, and wikipedia lookup advances a cursor so identical arguments return successive results"
+class_summary,6,LLM-authored code,ALL,ALL,ALL,55,4,0,4,7.3,0.0,0.0,n/a,100.0,n/a,1,1,0.0,0.0,"the model writes the program, so the 'input' differs on every call"
+class_summary,7,LLM generate,ALL,ALL,ALL,27,1,0,1,3.7,0.0,0.0,n/a,100.0,n/a,1,1,0.0,0.0,"sampling is the mechanism; identical prompts are *meant* to differ (this is T0's domain, not T3's)"
+tool_cell,1,Pure lookup,get_order_details,τ-bench (ReAct tool agent),τ-retail,3455,2987,2987,0,86.5,100.0,86.5,0.9,0.0,55.6,,,,,
+tool_cell,1,Pure lookup,get_reservation_details,τ-bench (ReAct tool agent),τ-airline,1419,1224,1224,0,86.3,100.0,86.3,1.3,0.0,60.2,,,,,
+tool_cell,1,Pure lookup,get_user_details,τ-bench (ReAct tool agent),τ-retail,1233,1168,1168,0,94.7,100.0,94.7,0.7,0.0,21.6,,,,,
+tool_cell,1,Pure lookup,get_product_details,τ-bench (ReAct tool agent),τ-retail,1207,902,902,0,74.7,100.0,74.7,0.9,0.0,45.6,,,,,
+tool_cell,1,Pure lookup,find_user_id_by_name_zip,τ-bench (ReAct tool agent),τ-retail,1159,1007,1007,0,86.9,100.0,86.9,0.3,0.0,0.9,,,,,
+tool_cell,1,Pure lookup,find_user_id_by_email,τ-bench (ReAct tool agent),τ-retail,695,272,272,0,39.1,100.0,39.1,0.0,0.0,0.2,,,,,
+tool_cell,1,Pure lookup,search_direct_flight,τ-bench (ReAct tool agent),τ-airline,538,314,314,0,58.4,100.0,58.4,3.0,0.0,22.9,,,,,
+tool_cell,1,Pure lookup,get_user_details,τ-bench (ReAct tool agent),τ-airline,486,422,422,0,86.8,100.0,86.8,2.5,0.0,43.1,,,,,
+tool_cell,1,Pure lookup,search_onestop_flight,τ-bench (ReAct tool agent),τ-airline,208,105,105,0,50.5,100.0,50.5,1.9,0.0,36.0,,,,,
+tool_cell,1,Pure lookup,list_all_product_types,τ-bench (ReAct tool agent),τ-retail,190,147,147,0,77.4,100.0,77.4,0.0,0.0,10.1,,,,,
+tool_cell,1,Pure lookup,list_all_airports,τ-bench (ReAct tool agent),τ-airline,18,15,15,0,83.3,100.0,83.3,0.0,0.0,1.3,,,,,
+tool_cell,2,Pure compute,execute_internal_tests,AB-MCTS (adaptive branching),humaneval,178,156,156,0,87.6,100.0,87.6,87.6,0.0,91.5,,,,,
+tool_cell,2,Pure compute,simplecalc,AB-MCTS (adaptive branching),math,159,131,131,0,82.4,100.0,82.4,82.4,0.0,73.5,,,,,
+tool_cell,2,Pure compute,calculate,τ-bench (ReAct tool agent),τ-airline,140,25,25,0,17.9,100.0,17.9,5.7,0.0,0.0,,,,,
+tool_cell,2,Pure compute,check_solution,AFlow (workflow optimizer),HumanEval,135,83,83,0,61.5,100.0,61.5,61.5,0.0,54.3,,,,,
+tool_cell,2,Pure compute,calculate_score,AFlow (workflow optimizer),HotpotQA,117,36,36,0,30.8,100.0,30.8,30.8,0.0,11.7,,,,,
+tool_cell,2,Pure compute,calculate,τ-bench (ReAct tool agent),τ-retail,103,28,28,0,27.2,100.0,27.2,0.0,0.0,0.0,,,,,
+tool_cell,2,Pure compute,calculate_score,AFlow (workflow optimizer),MATH,100,16,16,0,16.0,100.0,16.0,16.0,0.0,12.1,,,,,
+tool_cell,2,Pure compute,evaluate_final_solution,AB-MCTS (adaptive branching),humaneval,22,1,1,0,4.5,100.0,4.5,4.5,0.0,5.4,,,,,
+tool_cell,3,External service,docstore_search,AB-MCTS (adaptive branching),hotpotqa,265,209,209,0,78.9,100.0,78.9,78.9,0.0,78.0,,,,,
+tool_cell,3,External service,search,LATS (tree search),HotpotQA,169,125,103,22,74.0,82.4,60.9,60.4,17.6,56.0,,,,,
+tool_cell,3,External service,WolframAlpha,AB-MCTS (adaptive branching),math,49,21,21,0,42.9,100.0,42.9,42.9,0.0,44.0,,,,,
+tool_cell,4,Corpus retrieval,Wikipedia_RAG_Search_Tool,AgentFlow (linear planner),bamboogle,50,9,1,8,18.0,11.1,2.0,2.0,88.9,6.8,,,,,
+tool_cell,4,Corpus retrieval,Wikipedia_RAG_Search_Tool,AgentFlow (linear planner),musique,49,6,0,6,12.2,0.0,0.0,0.0,100.0,0.0,,,,,
+tool_cell,4,Corpus retrieval,Wikipedia_RAG_Search_Tool,AgentFlow (linear planner),2wiki,44,16,11,5,36.4,68.8,25.0,25.0,31.2,12.4,,,,,
+tool_cell,4,Corpus retrieval,Wikipedia_RAG_Search_Tool,AgentFlow (linear planner),hotpotqa,39,0,0,0,0.0,n/a,0.0,0.0,n/a,0.0,,,,,
+tool_cell,5,Stateful / mutating,bash,mini-SWE (bash-only),SWE-bench Lite,2285,900,695,205,39.4,77.2,30.4,30.4,22.8,8.9,,,,,
+tool_cell,5,Stateful / mutating,lookup,LATS (tree search),HotpotQA,1,0,0,0,0.0,n/a,0.0,0.0,n/a,0.0,,,,,
+tool_cell,6,LLM-authored code,Python_Code_Generator_Tool,AgentFlow (linear planner),gameof24,34,4,0,4,11.8,0.0,0.0,0.0,100.0,0.0,,,,,
+tool_cell,6,LLM-authored code,Python_Code_Generator_Tool,AgentFlow (linear planner),aime24,21,0,0,0,0.0,n/a,0.0,0.0,n/a,0.0,,,,,
+tool_cell,7,LLM generate,Generalist_Solution_Generator_Tool,AgentFlow (linear planner),gameof24,19,1,0,1,5.3,0.0,0.0,0.0,100.0,0.0,,,,,
+tool_cell,7,LLM generate,Generalist_Solution_Generator_Tool,AgentFlow (linear planner),aime24,8,0,0,0,0.0,n/a,0.0,0.0,n/a,0.0,,,,,

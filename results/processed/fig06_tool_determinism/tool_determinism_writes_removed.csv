@@ -1,0 +1,14 @@
+﻿tool,benchmark,read_calls,verified_hits,mismatch_hits,verified_reuse_pct
+calculate,τ-airline,140,34,0,24.3
+get_reservation_details,τ-airline,1419,1290,4,90.9
+get_user_details,τ-airline,486,446,0,91.8
+list_all_airports,τ-airline,18,17,0,94.4
+search_direct_flight,τ-airline,538,407,0,75.7
+search_onestop_flight,τ-airline,208,144,0,69.2
+calculate,τ-retail,103,46,0,44.7
+find_user_id_by_email,τ-retail,695,272,0,39.1
+find_user_id_by_name_zip,τ-retail,1159,1007,0,86.9
+get_order_details,τ-retail,3455,3252,14,94.1
+get_product_details,τ-retail,1207,1156,0,95.8
+get_user_details,τ-retail,1233,1174,6,95.2
+list_all_product_types,τ-retail,190,189,0,99.5
