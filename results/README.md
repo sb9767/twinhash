@@ -7,8 +7,15 @@
 
 ## Raw records
 
-Unpack the archive so that campaign directories sit directly under `results/raw/`.
-Set `TWINHASH_RAW` to read them from another location.
+Unpack the archive from the repository root:
+
+```bash
+tar xzf twinhash_raw_records.tar.gz    # creates results/raw/
+```
+
+Keep the file modification times that `tar` restores. `build_replay_tables.py` uses them to
+skip energy logs left over from an earlier run. Set `TWINHASH_RAW` to read the records from
+another location.
 
 Campaign names are the ones used when the runs were collected. `processed/` values
 cite them in their `source` columns.

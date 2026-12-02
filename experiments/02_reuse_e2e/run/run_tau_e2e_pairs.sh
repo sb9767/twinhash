@@ -16,7 +16,14 @@ OUT="${TWINHASH_RAW:-$ROOT/results/raw}/tau_e2e_pairs"
 SGLANG_PORT=8010
 PROXY_PORT=8021
 SGLANG_SOURCE="$THIRD_PARTY/sglang/python"
-SERVING_PY="${TWINHASH_SERVING_PYTHON:-python3}"
+SERVING_PY="${TWINHASH_SERVING_PYTHON:-python3}"   # proxy, energy monitor, tau probe
+# The SGLang server runs in its own environment (envs/sglang_server.txt): set
+# SGLANG_PYTHON to its interpreter, or SERVER_ENV to its conda env name.
+if [[ -n "${SGLANG_PYTHON:-}" ]]; then
+  SGLANG_CMD=("$SGLANG_PYTHON")
+else
+  SGLANG_CMD=(conda run --no-capture-output -n "${SERVER_ENV:-kvflow_sglang}" python)
+fi
 PROXY="$ROOT/src/oit/response_proxy.py"
 ENERGY_MON="$HERE/run_with_gpu_cpu_energy_monitor.py"
 PROBE="$ROOT/src/integration/tau_probe.py"
@@ -37,7 +44,7 @@ kill_tree() {
 }
 
 # 1) SGLang Qwen3-14B (the same canonical settings used elsewhere in this project)
-PYTHONPATH="$SGLANG_SOURCE:${PYTHONPATH:-}" setsid "$SERVING_PY" \
+PYTHONPATH="$SGLANG_SOURCE:${PYTHONPATH:-}" setsid "${SGLANG_CMD[@]}" \
   -m sglang.launch_server \
   --model-path Qwen/Qwen3-14B --served-model-name qwen3-14b \
   --host 127.0.0.1 --port "$SGLANG_PORT" --trust-remote-code \

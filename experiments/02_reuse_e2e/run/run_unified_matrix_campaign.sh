@@ -10,7 +10,11 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../../.." && pwd)"
 AB="${TWINHASH_THIRD_PARTY:-$ROOT/third_party}/AgentBench"
 WS="${TWINHASH_THIRD_PARTY:-$ROOT/third_party}/WebShop"
-PYAB="$AB/.venv/bin/python"
+# AgentBench interpreter: the venv from envs/agentbench.txt. Set AGENTBENCH_PYTHON
+# if it is not at third_party/AgentBench/.venv. The probes import this repo's
+# src/oit package, so src goes on PYTHONPATH.
+PYAB="${AGENTBENCH_PYTHON:-$AB/.venv/bin/python}"
+export PYTHONPATH="$ROOT/src${PYTHONPATH:+:$PYTHONPATH}"
 WEBSHOP_PYTHON="${WEBSHOP_PYTHON:-python3}"
 CONFIG="$HERE/qwen3_14b_unified_n10.yaml"
 RAW="${TWINHASH_RAW:-$ROOT/results/raw}"

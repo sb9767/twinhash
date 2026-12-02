@@ -28,9 +28,17 @@ make compare
 `make test` needs a CUDA machine for the native extension tests. Without one, those
 tests are skipped and the rest still run.
 
-`make regen` writes to `temp/regen/all` and prints one line per group. `make compare`
-reports every result file as identical, different, or not regenerated. Expected
-differences are listed in [known_differences.md](known_differences.md).
+`make regen` writes to `temp/regen/all` and prints one line per group. It takes about
+17 minutes on one CPU, most of it in `05_validity_drift`. `make compare` reports every
+result file as identical, varying, different, or not regenerated. After `make regen` and
+`make rtl`, the last line should read:
+
+```
+88 identical, 1 vary, 0 differ, 22 not regenerated
+```
+
+The varying file holds Monte Carlo estimates. The files that are not regenerated, and the
+reason for each, are listed in [known_differences.md](known_differences.md).
 
 ## Level 2: RTL check
 
@@ -63,14 +71,20 @@ recorded traces.
 The paper's runs used an NVIDIA H200 GPU. Reuse rates and savings depend on the model,
 the host, and live web services, so expect the same trends rather than the same values.
 
-1. Create the serving environment from `envs/serving_conda_explicit.txt` or
-   `envs/serving.txt`, and set `TWINHASH_SERVING_PYTHON` to its interpreter.
-2. Create the harness environments from `envs/agentbench.txt`, `envs/aflow.txt`,
-   `envs/lats.txt`, and `envs/llmcompiler.txt`.
-3. Run `make harnesses`.
-4. Start SGLang with the settings from §V of the paper: radix prefix caching, a static
-   memory fraction of 0.75, and a page size of 1.
-5. Use a launcher:
+1. Create the SGLang server environment from `envs/sglang_server.txt` as a conda
+   environment named `kvflow_sglang`, or set `SERVER_ENV` to the name you used.
+2. Create the serving environment from `envs/serving_conda_explicit.txt` or
+   `envs/serving.txt`, and set `TWINHASH_SERVING_PYTHON` to its interpreter. It runs the
+   response proxy, the τ-bench probe, and vLLM with LMCache for the KV-fetch points.
+3. Create the harness environments from `envs/agentbench.txt`, `envs/aflow.txt`,
+   `envs/lats.txt`, and `envs/llmcompiler.txt`. Put the AgentBench one at
+   `third_party/AgentBench/.venv`, or set `AGENTBENCH_PYTHON` to its interpreter.
+4. Run `make harnesses`.
+5. Use a launcher. Each one starts Qwen3-14B on SGLang with the settings from §V of the
+   paper: radix prefix caching, a static memory fraction of 0.75, and a page size of 1.
+   `run_abmcts_cells.sh` and `run_aflow_cells.sh` instead expect a server on port 8010:
+   start it with `MODEL=Qwen/Qwen3-14B SERVED_MODEL=qwen3-14b MEM_FRACTION=0.75 bash
+   third_party/AgentBench/scripts/start_official_backend.sh B2_SGLang`.
 
 | Launcher | Runs |
 |---|---|
@@ -91,8 +105,9 @@ repository does not ship a key. Get your own AppID at https://developer.wolframa
 and export it as `WOLFRAM_ALPHA_APPID`. A free non-commercial AppID has a monthly call
 limit, so the MATH launchers stop at a call budget (`WOLFRAM_BUDGET_CAP`).
 
-These launchers were moved to the current layout and checked for syntax, but they have not
-been run since the move. Each one writes under `results/raw/`. Run one at a time, because they
+After the move to this layout, `run_e9_t0_matrix.sh`, `run_abmcts_cells.sh`,
+`run_live_llmcompiler.sh` and `run_tau_e2e_pairs.sh` were run end to end on a short slice
+(HotpotQA, and one τ-bench retail task). The other launchers were checked for syntax only. Each one writes under `results/raw/`. Run one at a time, because they
 share the same ports. WebShop cells are not part of the paper and are skipped
 when no WebShop checkout is present.
 

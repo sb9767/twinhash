@@ -71,6 +71,13 @@ THIRD_PARTY="${TWINHASH_THIRD_PARTY:-$ROOT/third_party}"
 SWE_DIR="$ROOT/src/integration/swe"
 VENV="$SWE_DIR/.venv"
 SERVING_PY="${TWINHASH_SERVING_PYTHON:-python3}"
+# The SGLang server runs in its own environment (envs/sglang_server.txt): set
+# SGLANG_PYTHON to its interpreter, or SERVER_ENV to its conda env name.
+if [[ -n "${SGLANG_PYTHON:-}" ]]; then
+  SGLANG_CMD=("$SGLANG_PYTHON")
+else
+  SGLANG_CMD=(conda run --no-capture-output -n "${SERVER_ENV:-kvflow_sglang}" python)
+fi
 N_INSTANCES="${N_INSTANCES:-10}"
 RUN_LABEL="${RUN_LABEL:-swe_lite_smoke_$(date +%Y%m%d_%H%M%S)}"
 OUT="${TWINHASH_RAW:-$ROOT/results/raw}/swe_track/$RUN_LABEL"
@@ -132,7 +139,7 @@ if [ "$SGLANG_ACTUAL_COMMIT" != "$SGLANG_EXPECTED_COMMIT" ]; then
   exit 3
 fi
 
-PYTHONPATH="$SGLANG_SOURCE:${PYTHONPATH:-}" setsid "$SERVING_PY" \
+PYTHONPATH="$SGLANG_SOURCE:${PYTHONPATH:-}" setsid "${SGLANG_CMD[@]}" \
   -m sglang.launch_server \
   --model-path Qwen/Qwen3-14B \
   --served-model-name qwen3-14b \

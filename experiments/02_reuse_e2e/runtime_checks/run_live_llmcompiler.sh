@@ -34,7 +34,11 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # experiments/02_reuse_e2e/runtime_checks -> experiments/02_reuse_e2e -> experiments -> repo root
 ROOT="$(cd "$HERE/../../.." && pwd)"
 AB="${TWINHASH_THIRD_PARTY:-$ROOT/third_party}/AgentBench"
-PYAB="$AB/.venv/bin/python"
+# AgentBench interpreter: the venv from envs/agentbench.txt. Set AGENTBENCH_PYTHON
+# if it is not at third_party/AgentBench/.venv. The probes import this repo's
+# src/oit package, so src goes on PYTHONPATH.
+PYAB="${AGENTBENCH_PYTHON:-$AB/.venv/bin/python}"
+export PYTHONPATH="$ROOT/src${PYTHONPATH:+:$PYTHONPATH}"
 PROXY="$ROOT/src/oit/response_proxy.py"                           # this repo's copy (session-scoped response key)
 CONFIG="${CONFIG:-$ROOT/experiments/02_reuse_e2e/run/qwen3_14b_e9_proxy.yaml}"
 ENERGY_MON="${ENERGY_MON:-$ROOT/experiments/02_reuse_e2e/run/run_with_gpu_cpu_energy_monitor.py}"

@@ -36,9 +36,11 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # experiments/02_reuse_e2e/run -> experiments/02_reuse_e2e -> experiments -> repo root
 ROOT="$(cd "$HERE/../../.." && pwd)"
 AB="${TWINHASH_THIRD_PARTY:-$ROOT/third_party}/AgentBench"
-# AgentBench has no per-checkout venv in this layout -- its interpreter lives at
-# temp/venv_agentbench (see envs/README.md); override with AGENTBENCH_PYTHON.
-PYAB="${AGENTBENCH_PYTHON:-$ROOT/temp/venv_agentbench/bin/python}"
+# AgentBench interpreter: the venv from envs/agentbench.txt. Set AGENTBENCH_PYTHON
+# if it is not at third_party/AgentBench/.venv. The probes import this repo's
+# src/oit package, so src goes on PYTHONPATH.
+PYAB="${AGENTBENCH_PYTHON:-$AB/.venv/bin/python}"
+export PYTHONPATH="$ROOT/src${PYTHONPATH:+:$PYTHONPATH}"
 PROXY="$ROOT/src/oit/response_proxy.py"
 PROBE="$ROOT/src/integration/abmcts_probe.py"
 ENERGY_MON="$HERE/run_with_gpu_cpu_energy_monitor.py"
