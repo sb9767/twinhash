@@ -5,7 +5,7 @@ Source code and data for:
 > **TwinHash: Two-Sided Object Identity Management for Time- and Energy-Efficient Agentic Workflows.**
 > Sangbu Yun, Jung Gyu Min, Jin Hyun, Jeonghwan Ahn, and Youngjoo Lee.
 > IEEE International Symposium on High-Performance Computer Architecture (HPCA), 2027.
-> [Paper (PDF)](docs/twinhash_hpca2027.pdf) · [arXiv:2611.09254](https://arxiv.org/abs/2611.09254)
+> [Paper (PDF)](docs/twinhash_hpca2027.pdf) · [arXiv:2611.09254](https://arxiv.org/abs/2611.09254) · [Artifact archive (Zenodo)](https://doi.org/10.5281/zenodo.24808839)
 
 Agent frameworks repeat work: the same tool calls, the same model responses, and the
 same KV prefixes. TwinHash identifies these objects by two hashes, one over the request
@@ -21,7 +21,7 @@ src/opt/            OPT reference models, RTL, testbenches, power flow
 src/integration/    Probes and patches that attach TwinHash to agent frameworks
 experiments/        One script per paper item, grouped by topic
 results/processed/  The values the paper was drawn from
-results/raw/        Per-run records, distributed as a separate archive
+results/raw/        Per-run records, archived on Zenodo (see results/README.md)
 figs/               Figures as published
 docs/               The paper as published (twinhash_hpca2027.pdf)
 docs/design/        How the paper's concepts map to the code

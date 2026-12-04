@@ -3,13 +3,18 @@
 | Directory | Contents | In git |
 |---|---|---|
 | `processed/` | The values the paper was drawn from, one directory per paper item | Yes |
-| `raw/` | Per-run records of each campaign, about 2 GB | No, distributed as a separate archive |
+| `raw/` | Per-run records of each campaign, about 2 GB | No, archived on [Zenodo](https://doi.org/10.5281/zenodo.24808839) |
 
 ## Raw records
 
-Unpack the archive from the repository root:
+The archive is on Zenodo: https://doi.org/10.5281/zenodo.24808839. Download it, check it,
+and unpack it from the repository root:
 
 ```bash
+curl -L -o twinhash_raw_records.tar.gz \
+  "https://zenodo.org/records/24808839/files/twinhash_raw_records.tar.gz?download=1"
+echo "d47191dc03728eb2d640b48c99fb97c380dd0f38cc12179b95daa24e5470f868  twinhash_raw_records.tar.gz" \
+  | sha256sum -c
 tar xzf twinhash_raw_records.tar.gz    # creates results/raw/
 ```
 
