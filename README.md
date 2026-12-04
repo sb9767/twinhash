@@ -3,7 +3,9 @@
 Source code and data for:
 
 > **TwinHash: Two-Sided Object Identity Management for Time- and Energy-Efficient Agentic Workflows.**
+> Sangbu Yun, Jung Gyu Min, Jin Hyun, Jeonghwan Ahn, and Youngjoo Lee.
 > IEEE International Symposium on High-Performance Computer Architecture (HPCA), 2027.
+> [Paper (PDF)](docs/twinhash_hpca2027.pdf)
 
 Agent frameworks repeat work: the same tool calls, the same model responses, and the
 same KV prefixes. TwinHash identifies these objects by two hashes, one over the request
@@ -21,6 +23,7 @@ experiments/        One script per paper item, grouped by topic
 results/processed/  The values the paper was drawn from
 results/raw/        Per-run records, distributed as a separate archive
 figs/               Figures as published
+docs/               The paper as published (twinhash_hpca2027.pdf)
 docs/design/        How the paper's concepts map to the code
 docs/artifact/      Guide for reproducing the results
 envs/               Pinned Python environments
@@ -89,14 +92,27 @@ Figures 1 and 8 are diagrams, and Table II compares related work. None has data.
 
 MIT, see [LICENSE](LICENSE). The harnesses that `make harnesses` fetches into
 `third_party/` keep their own licenses. The patches in `src/integration/patches/` apply to
-them.
+them. The MIT license does not cover the paper in `docs/twinhash_hpca2027.pdf`.
 
 ## Citation
 
 ```bibtex
-@inproceedings{twinhash-hpca27,
+@inproceedings{yun2027twinhash,
+  author    = {Sangbu Yun and Jung Gyu Min and Jin Hyun and Jeonghwan Ahn and Youngjoo Lee},
   title     = {{TwinHash}: Two-Sided Object Identity Management for Time- and Energy-Efficient Agentic Workflows},
   booktitle = {IEEE International Symposium on High-Performance Computer Architecture (HPCA)},
   year      = {2027}
+}
+```
+
+The arXiv version:
+
+```bibtex
+@misc{yun2026twinhash,
+  author        = {Sangbu Yun and Jung Gyu Min and Jin Hyun and Jeonghwan Ahn and Youngjoo Lee},
+  title         = {{TwinHash}: Two-Sided Object Identity Management for Time- and Energy-Efficient Agentic Workflows},
+  year          = {2026},
+  eprint        = {XXXX.XXXXX},
+  archivePrefix = {arXiv}
 }
 ```
